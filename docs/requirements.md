@@ -121,6 +121,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-REL-03 | The deploy job shall stamp the short commit id into `app.js`; the menu shall show version and build. | T: S07, B18; M10 |
 | SR-REL-04 | The app version shall be a `major.minor.patch` string that equals the service worker cache name, the `package.json` version and has an entry in `CHANGELOG.md`. | T: S06 |
 | SR-REL-05 | The `todos.json` template shall be an empty, valid document. | T: S11 |
+| SR-REL-06 | Every workflow job shall run on a pinned runner image, not on a moving `latest` label, so tool versions keep working (L-009). | T: S21 |
 | SR-MNT-01 | Source code comments and texts shall be in English. | T: S10 |
 | SR-MNT-02 | The shipped app shall need no build step and no libraries; development tools shall be `devDependencies` only and never be deployed. | T: S16 |
 | SR-MNT-03 | Requirements, tests and the test table in section 5 shall be traced automatically, in both directions. | T: S17 |
@@ -175,6 +176,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | S18 | diagrams are uncompressed and their labels refer only to existing IDs | SR-MNT-04 |
 | S19 | every requirement uses shall and has a verification; functional ones name a use case | SR-MNT-06 |
 | S20 | requirements with a percentage carry a worked example | SR-MNT-05 |
+| S21 | every workflow job runs on a pinned runner image | SR-REL-06 |
 
 `tests/browser/*.spec.js` (run on a desktop and a phone profile):
 

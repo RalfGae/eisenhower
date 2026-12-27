@@ -74,3 +74,10 @@ Cause:          It was hidden only by moving it down by its own height; with the
 Handoff:        Design → code
 Countermeasure: Level 2 – B03 now asserts the toast is hidden before and visible after finishing a task; the toast is hidden with `visibility`, not only moved.
 Status:         absorbed
+
+## L-009 – 2026-12-28 – First CI run failed: runner image moved
+What:           The first GitHub Actions run failed at `playwright install`: "Playwright does not support chromium on ubuntu26.04-x64". Locally everything was green.
+Cause:          `runs-on: ubuntu-latest` had moved to Ubuntu 26.04, which the pinned Playwright 1.56.1 does not support. A pinned tool on a moving platform.
+Handoff:        Code → release (CI)
+Countermeasure: Level 1 – jobs run on `ubuntu-24.04`. Level 2 – S21 fails if any job uses a `latest` image (SR-REL-06).
+Status:         absorbed

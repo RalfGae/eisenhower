@@ -90,3 +90,9 @@ test("S16 the shipped app has no dependencies; tooling is devDependencies only",
   for(const f of sources) assert.doesNotMatch(read(f), /node_modules|require\(\s*["']@|\bimport\s.+\sfrom\s/, `${f} pulls in a library`);
   for(const f of deployed) assert.doesNotMatch(f, /node_modules|package/, `${f} must not be published`);
 });
+
+test("S21 every workflow job runs on a pinned runner image", () => {
+  const images = [...ci.matchAll(/runs-on: (\S+)/g)].map(m => m[1]);
+  assert.ok(images.length > 0);
+  for(const i of images) assert.doesNotMatch(i, /latest/, `runs-on: ${i} moves under our feet`);
+});
