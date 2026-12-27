@@ -161,6 +161,38 @@ Enforced by tests where possible, so drift fails the build:
 What a test cannot catch (wording, whether a diagram still shows the real flow) is checked in review:
 the reviewer reads the changed docs, not only the changed code.
 
+### Every failure becomes a check
+
+When something goes wrong, at any handoff of the V and by anyone (person or agent), the fix is not
+done until a countermeasure makes the same or a similar failure impossible or less likely.
+
+Choose the highest level that is feasible:
+
+| Level | Countermeasure | Example |
+|---|---|---|
+| 1 Eliminate | Make the failure impossible by structure | Delete the field, enforce the format |
+| 2 Prevent | An automated check fails (C, S, B or a lint test on docs) | Workflow test: only `main` is published |
+| 3 Detect | Manual check (M) or review item | Checklist entry |
+| 4 Document | Line in these guidelines or in `docs/learnings.md` | Only if 1–3 are not possible; say why |
+
+Checks belong at every handoff, not only at the code:
+
+| Handoff | Typical check |
+|---|---|
+| Conversation → requirement | Numeric requirements carry a worked example with concrete values |
+| Use case → requirement | Every SR has a use case, a verification type and a "shall" |
+| Requirement → design | Diagram labels refer only to existing IDs |
+| Design → code → test | Traceability test |
+| Code → release | Static and workflow tests |
+| Release → use | Manual checks on localhost before the release PR |
+
+Every failure is recorded in `docs/learnings.md` with the handoff where it arose and its countermeasure.
+Read `docs/learnings.md` before starting work.
+
+Checks follow the algorithm too: delete a check when what it guards was deleted, or when a
+higher-level countermeasure makes it redundant. Do **not** delete a check because it never fails;
+regression checks are meant never to fail.
+
 ### Communication
 
 Concise, crisp, no fluff, brutally honest. Applies to commits, PRs, docs, reviews and chat.
@@ -181,6 +213,9 @@ Check: what was verified (C/S/B tests, M checks) and what is still open
 
 ### Rules for agents
 
+- Read `docs/learnings.md` before starting work.
+- Before declaring something impossible, try the documented path (L-006).
+- When you notice a failure, record it in `docs/learnings.md` and add its countermeasure.
 - Do not mark work done while any test fails.
 - Do not weaken, skip or delete a test to make it pass. If a test is wrong, change the requirement first and say so.
 - Retired IDs are never reused.

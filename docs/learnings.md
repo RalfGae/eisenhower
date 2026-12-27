@@ -1,0 +1,62 @@
+# Learnings
+
+Failures and surprises, and the countermeasure each one led to. See `guidelines.md`,
+"Every failure becomes a check". Read this before starting work.
+
+Format:
+
+```
+## L-<nnn> – <date> – <title>
+What:           what happened
+Cause:          why it happened
+Handoff:        where in the V it arose
+Countermeasure: level 1–4 and the check / requirement / guideline it led to
+Status:         open | absorbed (fully covered by requirement, test or guideline)
+```
+
+Level 4 (document only) needs a reason why 1–3 are not possible.
+Entries are reviewed at every release; absorbed entries stay as history.
+
+---
+
+## L-001 – 2026-12-27 – Edge on Android has no file picker
+What:           File access worked on PC; in the GitLab version it failed on the phone in Edge, and the feature was removed.
+Cause:          `showOpenFilePicker` is not shipped in Edge for Android; Chrome for Android has it since version 132.
+Handoff:        Design → use (platform assumption not checked)
+Countermeasure: Level 2 – feature detection hides file mode where unsupported (SR-FIL-02, planned v0.2). Level 4 – guidelines: test phones in Chrome.
+Status:         open
+
+## L-002 – 2026-12-27 – Develop preview overwrote the live app
+What:           In the GitLab version, a first `develop` preview build replaced the live site instead of using its own path.
+Cause:          Pages publishes one site per project; the pipeline rule did not restrict publishing to the default branch.
+Handoff:        Code → release
+Countermeasure: Level 2 – workflow test: only `main` is published (SR-REL-01). Level 1 – `develop` is not published at all (guidelines, Branches).
+Status:         open
+
+## L-003 – 2026-12-27 – All github.io sites of an account share storage
+What:           A preview under the same account would share localStorage, IndexedDB and the stored file handle with the live app and could write into the real task file.
+Cause:          The browser origin is `https://<account>.github.io`, regardless of path or repository.
+Handoff:        Design → release
+Countermeasure: Level 1 – no preview on GitHub Pages; changes are tested on `localhost`, a separate origin (guidelines, Testing on localhost).
+Status:         absorbed
+
+## L-004 – 2026-12-27 – An extra top-level field would be dropped by older versions
+What:           Proposal to move layout and markers into a `meta` field.
+Cause:          v0.1 writes back only `schema`, `version`, `updatedAt`, `tasks`; any other field is lost when an older cached version saves.
+Handoff:        Conversation → design
+Countermeasure: Level 1 – keep hidden entries in `tasks` (SR-LAY-03, SR-VER-02); older versions see a deleted task and ignore it (SR-LAY-04).
+Status:         absorbed
+
+## L-005 – 2026-12-27 – Split limit misunderstood
+What:           Claude specified the split limit as 10–90 % of the matrix height; the user meant 10 % of the original quadrant height (5–95 %). Clarified, then 10–90 % chosen.
+Cause:          A percentage without a reference value and no worked example.
+Handoff:        Conversation → requirement
+Countermeasure: Level 2 – lint test on `requirements.md`: every requirement with a percentage or limit carries a worked example with concrete values (planned v0.2).
+Status:         open
+
+## L-006 – 2026-12-27 – "Cannot create pull requests" was wrong
+What:           Claude told the user it could not create pull requests, because `gh pr create` failed.
+Cause:          Only the GraphQL path is blocked in this environment; the REST API works. The documented alternative was not tried before declaring it impossible.
+Handoff:        Assumption → statement to the user
+Countermeasure: Level 4 – guidelines, rules for agents: try the documented path before declaring something impossible. Not automatable: it is a judgement step.
+Status:         absorbed
