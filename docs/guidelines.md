@@ -161,6 +161,24 @@ Enforced by tests where possible, so drift fails the build:
 What a test cannot catch (wording, whether a diagram still shows the real flow) is checked in review:
 the reviewer reads the changed docs, not only the changed code.
 
+### Communication
+
+Concise, crisp, no fluff, brutally honest. Applies to commits, PRs, docs, reviews and chat.
+
+- Say what is wrong, risky or unverified, plainly. No softening, no praise padding.
+- Mark uncertainty explicitly instead of hiding it.
+- Shortest wording that is still complete.
+
+### Pull requests
+
+Every PR has a short description:
+
+```
+What:  one or two lines, the change
+Why:   the requirement or backlog item (IDs)
+Check: what was verified (C/S/B tests, M checks) and what is still open
+```
+
 ### Rules for agents
 
 - Do not mark work done while any test fails.
