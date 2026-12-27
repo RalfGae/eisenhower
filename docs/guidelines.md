@@ -72,8 +72,8 @@ Each level on the left is verified by the level opposite it on the right.
 
 | Left side (specify) | File | Right side (verify) | File |
 |---|---|---|---|
-| Use case | `docs/requirements.md` §2 | Manual check M | `docs/requirements.md` §6, README checklist |
-| Requirement | `docs/requirements.md` §3–4 | Static test S | `tests/static.test.js` |
+| Use case | `docs/requirements.md` §2 | Manual check M, browser test B | `docs/requirements.md` §6, README checklist, `tests/browser/` |
+| Requirement | `docs/requirements.md` §3–4 | Static test S, browser test B | `tests/static.test.js`, `tests/browser/` |
 | Design | `docs/*.drawio`, `docs/interface-description.md` | Unit test C | `tests/core.test.js` |
 | Code | `core.js`, `app.js`, … | – | – |
 
@@ -99,18 +99,50 @@ The V is one pass. The loop keeps passes small and frequent:
 ### Branches
 
 ```
- main     ── live app (GitHub Pages root) ───────────────●──────────
+ main     ── live app (GitHub Pages) ────────────────────●──────────
                                                          ↑ release PR, decided together
- develop  ── integration + preview (/develop/) ──●───●───┘
+ develop  ── integration, tested on localhost ───●───●───┘
                                                  ↑   ↑ PR, CI green
  feature/<topic> ── one change, one V pass ──────┘───┘
 ```
 
-- `feature/<topic>` branches start from `develop` and go back into it by pull request. CI must be green.
-- `develop` is published as a preview under `/develop/`, so the change can be tried on PC and phone
-  before release. The preview uses its own storage keys and service worker scope and never touches
-  the live app's data.
-- `main` only changes through a release PR from `develop`. Nobody pushes to `main` directly.
+| Branch | Starts from | Goes into | Purpose |
+|---|---|---|---|
+| `feature/<topic>` | `develop` | `develop` by PR | One change, one V pass. Short-lived, deleted after merge. |
+| `develop` | `main` (once) | `main` by release PR | Collects features and tests them together before they go live. |
+| `main` | – | – | The live app. Only `main` is published. |
+
+Rules:
+
+- Nobody pushes to `develop` or `main` directly; every change arrives by pull request.
+- A PR into `develop` needs a green CI run (unit, static and browser tests).
+- A release PR from `develop` into `main` additionally needs the manual checks (M) on localhost,
+  PC and phone, and is merged only after a joint decision. The release PR raises the version and
+  carries the CHANGELOG entry.
+- After a release, `develop` is brought level with `main` again before the next feature starts.
+- `develop` is **not** published. There is no preview on GitHub Pages: all GitHub Pages sites of one
+  account share a browser origin, so a preview would share storage with the live app and could
+  write into the real task file.
+
+### Testing on localhost
+
+`localhost` is a secure context: file access and the service worker work as on HTTPS, and it is a
+separate origin, so test data never mixes with the live app.
+
+| Where | How | What runs |
+|---|---|---|
+| CI (every PR) | GitHub Actions starts a local web server and runs the tests against it | unit tests (C), static tests (S), browser tests (B) |
+| PC | `python -m http.server 8000`, open `http://localhost:8000` | same automated tests locally, plus manual checks (M) |
+| Phone | USB debugging on, `chrome://inspect` on the PC → Port forwarding `8000 → localhost:8000`, open `http://localhost:8000` on the phone | manual checks (M) on a real touch screen |
+
+- **Browser tests (B)** use Playwright with headless Chromium. They drive the real UI: add, edit,
+  finish, undo, drag and drop, long press, the split handle, filters, archive, dialogs. They close the
+  biggest gap of the unit tests, which never execute `app.js`.
+- Browser tests use a temporary test file and never a real task file.
+- Do not test over the PC's LAN address (`http://192.168.…`): it is not a secure context, so file
+  access and the service worker are switched off and a different app is tested.
+- Things a headless browser cannot do (the system file picker, a real phone, real touch) stay
+  manual checks (M). Each M check is a candidate for a B test once it can be automated.
 
 ### Documentation stays current
 
@@ -142,7 +174,7 @@ the reviewer reads the changed docs, not only the changed code.
 - [ ] The V was walked: every level touched on the left is verified on the right.
 - [ ] Requirement exists or was updated, with verification type.
 - [ ] Docs touched by the change are updated (requirements, diagrams, interface description, README).
-- [ ] All tests pass locally and in CI.
+- [ ] All tests pass locally and in CI (C, S and B).
 - [ ] Traceability test passes.
 - [ ] Manual checks (M) affected by the change were run, or are listed as open.
 - [ ] CHANGELOG entry written.
