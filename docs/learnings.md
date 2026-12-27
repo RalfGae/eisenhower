@@ -60,3 +60,17 @@ Cause:          Only the GraphQL path is blocked in this environment; the REST A
 Handoff:        Assumption → statement to the user
 Countermeasure: Level 4 – guidelines, rules for agents: try the documented path before declaring something impossible. Not automatable: it is a judgement step.
 Status:         absorbed
+
+## L-007 – 2026-12-28 – A browser test passed with the behaviour it guards removed
+What:           B16 ("file is not rewritten when nothing changed") still passed after the guard against needless writes was deleted from `app.js`.
+Cause:          The test counted writes only after connecting, and none of its later steps triggered a save; it never exercised the guarded path.
+Handoff:        Requirement → test
+Countermeasure: Level 3 – rule for agents: break the guarded code once and see every new test fail before trusting it (guidelines). B16 now counts from zero. Level 2 (mutation testing in CI) is possible later; not worth the tooling yet.
+Status:         absorbed
+
+## L-008 – 2026-12-28 – Hidden undo toast showed at the bottom edge
+What:           The undo toast, when hidden, still peeked out at the bottom of the phone screen (seen in a screenshot, present since v0.1).
+Cause:          It was hidden only by moving it down by its own height; with the safe-area offset part of it stayed on screen.
+Handoff:        Design → code
+Countermeasure: Level 2 – B03 now asserts the toast is hidden before and visible after finishing a task; the toast is hidden with `visibility`, not only moved.
+Status:         absorbed

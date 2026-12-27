@@ -1,0 +1,278 @@
+# Eisenhower – software requirements
+
+Version described: **0.2.0 (in development)**. The requirements are derived from the use cases below
+(diagrams: `activity-diagrams.drawio`, `sequence-diagrams.drawio`) and traced to the tests.
+For the data format and browser storage see `interface-description.md`.
+
+IDs were adopted from the GitLab version where the meaning is the same, so both versions stay comparable.
+IDs that were not adopted are listed in section 8, planned ones in section 9.
+
+## 1. Conventions
+
+- **shall** marks a requirement. Each requirement has an ID `SR-<area>-<nn>`; functional requirements are linked to one or more use cases.
+- Verification column:
+  - **T** = automated test, referenced by ID: `C` unit (`tests/core.test.js`), `S` static (`tests/static.test.js`, `tests/trace.test.js`), `B` browser (`tests/browser/`). All run with `npm test` and in CI before every deployment.
+  - **M** = manual check, referenced as M&lt;n&gt; (section 6).
+  - **I** = inspection of the code or configuration, no test.
+- Test titles start with their ID. Section 5 lists every test; `tests/trace.test.js` fails if requirements, tests and section 5 disagree.
+- IDs are never reused. A requirement with a percentage carries a worked example (`Example:`).
+
+## 2. Use cases
+
+| ID | Use case | Actor | Diagram |
+|---|---|---|---|
+| UC-01 | Add, edit, finish and delete a task, with undo | User | AD-01 |
+| UC-02 | Move a task between quadrants by drag and drop | User | AD-01 |
+| UC-03 | Filter the matrix by tag | User | – |
+| UC-04 | Use the Done archive | User | – |
+| UC-05 | Use the app in the browser only, with export and import | User | – |
+| UC-07 | Keep PC and phone in sync through a synced task file | User, file sync tool | SD-02 |
+| UC-08 | Continue working when the file cannot be read or written | User | SD-02 |
+| UC-09 | Install and start the app, also offline | User, browser | SD-01 |
+| UC-10 | Release a new version | Developer, GitHub Actions | – |
+| UC-13 | Use a local task file | User | AD-02, SD-01 |
+
+## 3. Functional requirements
+
+### 3.1 Task management (UC-01, UC-02)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-TSK-01 | The app shall show four quadrants – *Do now* (urgent and important), *Schedule* (important), *Delegate* (urgent), *Drop* (neither) – and place each task by its `urgent` and `important` flags. | 01, 02 | T: C01, C43 |
+| SR-TSK-02 | The user shall be able to add a task with a title (required), notes, tags and a quadrant, and edit all of these later. A task without a title shall not be saved. | 01 | T: B01, B02; M1 |
+| SR-TSK-03 | Tags shall be stored trimmed, in lower case and without a leading `#`; empty and duplicate tags shall be discarded. | 01 | T: C09 |
+| SR-TSK-04 | Every change to a task shall set a new `updatedAt` that is later than the previous one, even if the previous one lies in the future. | 01 | T: C14, C15 |
+| SR-TSK-05 | Finishing a task shall set `done` and `doneAt`. Finishing shall be possible with the circle on the card, by dropping the card on ✓, and in the editor. | 01, 02 | T: B03, B06; M1, M3 |
+| SR-TSK-06 | Deleting a task shall mark it as deleted (tombstone) and not remove it, so other devices learn about the deletion. | 01 | T: C12, B04; M1 |
+| SR-TSK-07 | After finishing or deleting, the app shall offer Undo for 4 seconds; Undo shall restore the previous state. | 01 | T: B03, B04; M1 |
+| SR-TSK-08 | The user shall be able to move a task to another quadrant by dragging with the mouse or by long press and drag on touch screens. The moved task shall change its `urgent` / `important` flags. | 02 | T: B05; M3 |
+| SR-TSK-09 | All user-entered text (title, notes, tags) shall be escaped before it is rendered as HTML. | 01 | T: C02 |
+| SR-TSK-12 | Within a quadrant, tasks shall be shown in ascending `order`; new tasks and tasks moved to another quadrant shall go to the bottom. | 01, 02 | T: C43, B05 |
+
+### 3.2 Filter (UC-03)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-FLT-01 | The tag chips shall be built from the tags of open tasks only; done and deleted tasks shall not contribute. | 03 | T: C04 |
+| SR-FLT-03 | The filter *All* shall show every open task, and a tag filter the open tasks with that tag. | 03 | T: C05, C43, B07 |
+| SR-FLT-05 | When no open task matches the active filter any more, the filter shall fall back to *All*. | 03 | T: C08; M2 |
+| SR-FLT-06 | While a tag filter is active, a new task shall have that tag preselected. | 03, 01 | T: B07 |
+
+### 3.3 Done archive (UC-04)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-ARC-01 | The Done archive shall list the finished, not deleted tasks, newest first, and allow restoring a task to the matrix or deleting it. | 04 | T: C44, B08; M4 |
+
+### 3.4 Browser-only use, export and import (UC-05)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-LOC-01 | Without a connected file the app shall work completely, keeping the tasks in the browser, and say so in the status line. | 05 | T: B09; M5 |
+| SR-LOC-03 | *Download copy* shall export the current list as a `todos.json` task document. | 05 | T: B10; M5 |
+| SR-LOC-05 | A file that is not valid JSON or not in Eisenhower format shall be refused by *Read JSON* and by every load from the connected file, and shall never be overwritten. | 05, 13 | T: C18, B11, B15 |
+| SR-LOC-07 | *Read JSON* shall merge the tasks of a file into the current list; per task the newer version shall win. | 05 | T: B11; M5 |
+
+### 3.5 Local task file (UC-13)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-FIL-01 | The user shall be able to connect an existing JSON file with *Open file*. The app shall read it, merge it with the current list, write the result back and remember the file for the next start. | 13 | T: B12; M6, M15 |
+| SR-FIL-02 | File actions shall be offered only where the browser can write files (feature detection, no browser sniffing); otherwise the menu shall say that tasks are kept in the browser. | 13, 05 | T: B17 |
+| SR-FIL-03 | After a restart, if file access is not granted, the app shall show a banner to allow access and shall not touch the file before the user allows it. | 13 | M14 |
+| SR-FIL-04 | *New file* shall be offered only where the browser supports creating files. | 13 | I (app.js: FS_SAVE); M15 |
+
+### 3.6 Synchronisation (UC-07, UC-08)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-SYN-01 | When two lists are merged, the union of all task ids shall be kept and, per id, the version with the newer `updatedAt` shall win; with equal timestamps every device shall pick the same version. | 07 | T: C11, C42 |
+| SR-SYN-02 | A newer deletion shall win over an older edit. | 07 | T: C12 |
+| SR-SYN-03 | Tombstones shall be kept; there shall be no automatic purge. | 07 | T: C13 |
+| SR-SYN-04 | Empty stored text shall be read as an empty list. | 07 | T: C17 |
+| SR-SYN-05 | The task document shall be normalised on load: missing fields get defaults, entries without `id` are dropped, a missing task list gives an empty list. | 07 | T: C09, C10 |
+| SR-SYN-08 | The app shall write the file only when the merged list differs from the stored one; the order of tasks alone shall not count as a difference. | 07 | T: C16, B16 |
+| SR-SYN-09 | Before every write the app shall read and merge the stored file, so changes made by other devices or tools are kept. A file has no write lock: if two writers save at the same moment, the file sync tool may keep a conflict copy. | 07 | T: B14 |
+| SR-SYN-10 | A sync shall start when the app opens, when it becomes visible again and about 800 ms after a change; pending changes shall be written when the app goes to the background; *Reload* shall start one on demand. | 07 | T: B12, B13; M6 |
+| SR-SYN-12 | A change made while the file cannot be read or written shall stay in the local cache, marked as not yet saved, and be written at a later sync. | 08 | M9 |
+| SR-SYN-13 | The status line shall tell the user the sync state and, on failure, the cause: access needed, file could not be read, saving failed, or invalid file. | 07, 08 | M6, M9; I (app.js: setStatus) |
+| SR-SYN-14 | The stored file shall be pretty-printed JSON with the tasks sorted by `createdAt`, so diffs stay readable and the order is stable. | 07 | T: C45 |
+
+### 3.7 PWA and offline start (UC-09)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-PWA-01 | The app shall provide a valid web app manifest (name "Eisenhower") with icons that are part of the deployment, so it can be installed on PC and phone. | 09 | T: S03 |
+| SR-PWA-02 | The service worker shall pre-cache every deployed app file, so the app starts offline. | 09 | T: S02; M9 |
+| SR-PWA-03 | The service worker shall serve same-origin files network-first and use the cache only when the network fails; it shall not handle requests to other origins. | 09 | I (sw.js) |
+| SR-PWA-04 | The service worker cache name shall contain the app version, so a new version drops the old cache. | 09, 10 | T: S06 |
+| SR-PWA-06 | The app shall support light and dark mode and a phone in portrait orientation. | 09 | M10 |
+
+## 4. Non-functional requirements
+
+| ID | Requirement | Verification |
+|---|---|---|
+| SR-SEC-01 | `index.html` shall contain no inline script or style, load `core.js` before `app.js` and allow scripts only from its own origin (`script-src 'self'`). | T: S04 |
+| SR-SEC-02 | The Content Security Policy shall allow network connections only to the own origin (`connect-src 'self'`), with no exception, so the app cannot send task data anywhere. | T: S14 |
+| SR-SEC-03 | No data file (such as `todos.json`) shall be published; only the explicit list of app files shall be deployed, and each of them shall exist. | T: S01 |
+| SR-SEC-04 | Removed features (GitLab API, GraphQL, hash-based CSP) shall not reappear in the sources. | T: S05 |
+| SR-REL-01 | The workflow shall publish only from `main`, so no other branch can overwrite the live app. | T: S08 |
+| SR-REL-02 | The workflow shall run the tests before publishing and publish only if they pass. | T: S15 |
+| SR-REL-03 | The deploy job shall stamp the short commit id into `app.js`; the menu shall show version and build. | T: S07, B18; M10 |
+| SR-REL-04 | The app version shall be a `major.minor.patch` string that equals the service worker cache name, the `package.json` version and has an entry in `CHANGELOG.md`. | T: S06 |
+| SR-REL-05 | The `todos.json` template shall be an empty, valid document. | T: S11 |
+| SR-MNT-01 | Source code comments and texts shall be in English. | T: S10 |
+| SR-MNT-02 | The shipped app shall need no build step and no libraries; development tools shall be `devDependencies` only and never be deployed. | T: S16 |
+| SR-MNT-03 | Requirements, tests and the test table in section 5 shall be traced automatically, in both directions. | T: S17 |
+| SR-MNT-04 | Diagrams shall be stored as uncompressed draw.io files; their labels shall refer only to existing IDs, and every diagram shall be referenced by a use case and vice versa. | T: S18 |
+| SR-MNT-05 | A requirement that contains a percentage shall carry a worked example with concrete values. | T: S20 |
+| SR-MNT-06 | Every requirement shall use "shall" and have a verification; every functional requirement shall name at least one use case. | T: S19 |
+
+## 5. Automated tests and the requirements they verify
+
+`tests/core.test.js`:
+
+| ID | Test | Requirements |
+|---|---|---|
+| C01 | qOf derives the quadrant from urgent + important | SR-TSK-01 |
+| C02 | esc escapes all HTML special characters | SR-TSK-09 |
+| C04 | tagChips ignores done and deleted tasks | SR-FLT-01 |
+| C05 | matchesFilter handles all and a tag | SR-FLT-03 |
+| C08 | validFilter falls back to all when nothing matches anymore | SR-FLT-05 |
+| C09 | normalize fills defaults, lowercases tags and drops entries without id | SR-TSK-03, SR-SYN-05 |
+| C10 | normalize returns an empty list for documents without tasks | SR-SYN-05 |
+| C11 | merge keeps the union and the newer version per id | SR-SYN-01 |
+| C12 | merge lets a newer deletion win over an older edit | SR-TSK-06, SR-SYN-02 |
+| C13 | merge keeps tombstones of any age | SR-SYN-03 |
+| C14 | nextStamp uses the current time, or 1 ms after a previous timestamp that lies in the future | SR-TSK-04 |
+| C15 | an edit stamped with nextStamp wins against a stored version from the future | SR-TSK-04 |
+| C16 | sameTasks ignores order | SR-SYN-08 |
+| C17 | parseDoc accepts empty text and valid documents | SR-SYN-04 |
+| C18 | parseDoc refuses broken or foreign files so they are never overwritten | SR-LOC-05 |
+| C42 | merge picks the same winner for equal timestamps whatever the argument order | SR-SYN-01 |
+| C43 | visibleIn shows the open tasks of one quadrant that match the filter, ranked by order | SR-TSK-01, SR-TSK-12, SR-FLT-03 |
+| C44 | archive lists finished, not deleted tasks, newest first | SR-ARC-01 |
+| C45 | docText writes a pretty-printed document sorted by createdAt that reads back unchanged | SR-SYN-14 |
+
+`tests/static.test.js` and `tests/trace.test.js`:
+
+| ID | Test | Requirements |
+|---|---|---|
+| S01 | every deployed file exists and no data file is published | SR-SEC-03 |
+| S02 | the service worker caches every deployed app file | SR-PWA-02 |
+| S03 | the manifest is valid and its icons are deployed | SR-PWA-01 |
+| S04 | index.html has no inline script, loads core.js before app.js and allows only own scripts | SR-SEC-01 |
+| S05 | no leftovers of removed features | SR-SEC-04 |
+| S06 | version: semver in core.js, matching service worker cache and a CHANGELOG entry | SR-PWA-04, SR-REL-04 |
+| S07 | the deploy job stamps the commit id into app.js | SR-REL-03 |
+| S08 | only main is published, so no other branch can overwrite the live app | SR-REL-01 |
+| S10 | source code comments and texts are English (no German umlauts) | SR-MNT-01 |
+| S11 | the todos.json template is an empty, valid document | SR-REL-05 |
+| S14 | the Content Security Policy allows network connections only to the own origin | SR-SEC-02 |
+| S15 | the deploy job runs only after the test job | SR-REL-02 |
+| S16 | the shipped app has no dependencies; tooling is devDependencies only | SR-MNT-02 |
+| S17 | requirements, tests and the test tables trace in both directions | SR-MNT-03 |
+| S18 | diagrams are uncompressed and their labels refer only to existing IDs | SR-MNT-04 |
+| S19 | every requirement uses shall and has a verification; functional ones name a use case | SR-MNT-06 |
+| S20 | requirements with a percentage carry a worked example | SR-MNT-05 |
+
+`tests/browser/*.spec.js` (run on a desktop and a phone profile):
+
+| ID | Test | Requirements |
+|---|---|---|
+| B01 | add a task with title, notes and tags; a task without title is not saved | SR-TSK-02 |
+| B02 | editing a task can move it to another quadrant | SR-TSK-02 |
+| B03 | the circle finishes a task and Undo restores it | SR-TSK-05, SR-TSK-07 |
+| B04 | deleting in the editor marks the task deleted and Undo restores it | SR-TSK-06, SR-TSK-07 |
+| B05 | dragging a card with the mouse moves it to the bottom of another quadrant | SR-TSK-08, SR-TSK-12 |
+| B06 | dropping a card on the done button finishes it | SR-TSK-05 |
+| B07 | a tag filter shows only tagged tasks and preselects the tag for a new task | SR-FLT-03, SR-FLT-06 |
+| B08 | the archive restores and deletes finished tasks | SR-ARC-01 |
+| B09 | without a file the tasks stay in the browser across a reload | SR-LOC-01 |
+| B10 | download copy exports the list as a task document | SR-LOC-03 |
+| B11 | read JSON merges a file and refuses a broken one | SR-LOC-05, SR-LOC-07 |
+| B12 | a connected file receives a change shortly after it is made | SR-FIL-01, SR-SYN-10 |
+| B13 | a change made in the file by another tool appears when the app becomes visible | SR-SYN-10 |
+| B14 | saving keeps a change that another tool wrote into the file meanwhile | SR-SYN-09 |
+| B15 | an invalid connected file is never overwritten | SR-LOC-05 |
+| B16 | the file is not rewritten when nothing changed | SR-SYN-08 |
+| B17 | without file access in the browser the file actions are hidden | SR-FIL-02 |
+| B18 | the menu shows the version | SR-REL-03 |
+
+## 6. Manual checks
+
+Run on `localhost` (PC, and phone through USB port forwarding), see `README.md`, before every release PR.
+
+| ID | Check | Requirements |
+|---|---|---|
+| M1 | Add, edit, tag, finish, delete a task; Undo works | SR-TSK-02, SR-TSK-05, SR-TSK-06, SR-TSK-07 |
+| M2 | Filter by tag, finish the last task with that tag → filter returns to *All* | SR-FLT-05 |
+| M3 | Drag between quadrants with the mouse and with long press on the phone; drop on ✓ | SR-TSK-05, SR-TSK-08 |
+| M4 | Done archive: restore and delete | SR-ARC-01 |
+| M5 | No file connected: status text, *Download copy*, *Read JSON* | SR-LOC-01, SR-LOC-03, SR-LOC-07 |
+| M6 | File in a synced folder: a change on the PC appears on the phone after reopening, and the other way round | SR-FIL-01, SR-SYN-10, SR-SYN-13 |
+| M9 | Make the file unavailable, change a task, make it available again → the change is written; the app also starts offline | SR-SYN-12, SR-SYN-13, SR-PWA-02 |
+| M10 | Light and dark mode; phone in portrait; the menu shows version and build | SR-PWA-06, SR-REL-03 |
+| M14 | Restart with a connected file: the banner asks for access, *Allow* reconnects | SR-FIL-03 |
+| M15 | Android, Chrome: *Open file* works with a downloaded `todos.json`; *New file* is hidden or works | SR-FIL-01, SR-FIL-04 |
+
+## 7. Known gaps
+
+- `app.js` is exercised by the browser tests (B) but has no unit tests; error texts and retry triggers are checked manually (M6, M9).
+- The system file picker and a real phone cannot be automated; the browser tests use a simulated file (`tests/browser/fake-fs.js`). M6, M14 and M15 cover the real thing.
+- Long press on touch is checked manually only (M3).
+
+## 8. Not adopted from the GitLab version
+
+| ID | Reason |
+|---|---|
+| UC-06 | GitLab connection removed; replaced by UC-13 (local task file) |
+| SR-CON-01 | GitLab connection removed |
+| SR-CON-02 | GitLab connection removed |
+| SR-CON-03 | GitLab connection removed |
+| SR-CON-04 | GitLab connection removed |
+| SR-CON-05 | GitLab connection removed |
+| SR-CON-06 | GitLab connection removed |
+| SR-SYN-06 | Work item storage removed |
+| SR-SYN-07 | Work item storage removed |
+| SR-SYN-11 | GitLab APIs removed |
+| SR-LOC-06 | Only one list exists |
+| SR-PWA-05 | No preview channel; previews are tested on localhost |
+| C07 | Tested SR-PWA-05 |
+| C19 | Tested SR-SYN-06 |
+| C20 | Tested SR-SYN-06 |
+| C21 | Tested SR-SYN-07 |
+| S09 | Tested SR-PWA-05 |
+| M7 | GitLab history mode removed |
+| M8 | GitLab sign-out removed |
+
+## 9. Planned
+
+Reserved for the next feature branches (see `BACKLOG.md`); not yet verified.
+
+| ID | Planned in |
+|---|---|
+| SR-TSK-10 | feature/ranking |
+| SR-TSK-11 | feature/ranking |
+| SR-FLT-02 | feature/archive-review |
+| SR-FLT-04 | feature/archive-review |
+| SR-ARC-02 | feature/archive-review |
+| SR-ARC-03 | feature/archive-review |
+| SR-ARC-04 | feature/archive-review |
+| SR-ARC-05 | feature/archive-review |
+| SR-LOC-02 | feature/archive-review |
+| SR-LOC-04 | feature/archive-review |
+| SR-LAY-01 | feature/split-handle |
+| SR-LAY-02 | feature/split-handle |
+| SR-LAY-03 | feature/split-handle |
+| SR-LAY-04 | feature/split-handle |
+| SR-LAY-05 | feature/split-handle |
+| SR-LAY-06 | feature/split-handle |
+| SR-VER-01 | feature/whats-new |
+| SR-VER-02 | feature/whats-new |
+| SR-VER-03 | feature/whats-new |
+| SR-VER-04 | feature/whats-new |
+| SR-VER-05 | feature/whats-new |
+| SR-VER-06 | feature/whats-new |
+| UC-11 | feature/split-handle |
+| UC-12 | feature/whats-new |
