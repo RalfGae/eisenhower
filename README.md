@@ -59,7 +59,7 @@ add *Port forwarding* `8000 → localhost:8000`, then open `http://localhost:800
 Do not use the PC's LAN address (`http://192.168.…`): it is not a secure context, so file access and the
 service worker are off and you would test a different app.
 
-Manual checks before a release: [`docs/requirements.md` §6](docs/requirements.md#6-manual-checks).
+Manual checks before a release – only what a test cannot reach (system file dialog, permission prompt, real phone, Syncthing): [`docs/requirements.md` §6](docs/requirements.md#6-manual-checks).
 
 ### Files
 

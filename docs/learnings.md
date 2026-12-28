@@ -95,3 +95,17 @@ Cause:          The app did not guard against a second picker call while the fir
 Handoff:        Code → use (manual check); developer setup
 Countermeasure: Level 2 – SR-FIL-05 / B19: a second click is ignored with a hint (the fake file system now rejects concurrent pickers like Chrome). Level 1 – `.gitignore` ignores every JSON file in the root except package files and the template; S23 guards the rule (SR-REL-08).
 Status:         absorbed
+
+## L-012 – 2026-12-28 – "Delegate" heading had too little contrast in light mode
+What:           The new contrast check (B24) failed on its first run: the amber *Delegate* heading (#B7790B on white) had a contrast ratio of 3.65:1; WCAG AA needs 4.5:1 for text of this size. Present since v0.1, unnoticed by eye.
+Cause:          Colours were chosen by look; nothing measured them.
+Handoff:        Design → code
+Countermeasure: Level 2 – B24 measures the contrast of all text in light and dark mode (SR-PWA-07). Colour changed to #94600A (5.3:1).
+Status:         absorbed
+
+## L-013 – 2026-12-28 – The offline test passed with the offline fallback removed
+What:           The first version of B23 (offline start) passed even after the service worker's cache fallback was deleted. A second version with `route().abort()` did not cut the network either.
+Cause:          In Playwright, `context.setOffline()` and `context.route()` do not reach requests that the service worker makes itself; the "offline" test still loaded everything from the server.
+Handoff:        Requirement → test
+Countermeasure: Level 2 – B23 starts its own server, stops it and proves the network is gone (an uncached file cannot be loaded) before it checks the app. Found only because of the rule "see every new test fail once" (L-007) – evidence that the rule pays off.
+Status:         absorbed

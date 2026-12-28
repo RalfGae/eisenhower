@@ -1,6 +1,6 @@
 :root{
   --bg:#E9EDF1; --surface:#FFFFFF; --ink:#18202B; --muted:#5E6B7A; --line:#D3DAE2;
-  --q1:#C2283F; --q2:#17806F; --q3:#B7790B; --q4:#6E6A86;
+  --q1:#C2283F; --q2:#17806F; --q3:#94600A; --q4:#6E6A86;
   --font: "Segoe UI Variable", "Roboto Flex", Roboto, system-ui, -apple-system, sans-serif;
   color-scheme: light dark;
 }
