@@ -39,13 +39,13 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
 | SR-TSK-01 | The app shall show four quadrants – *Do now* (urgent and important), *Schedule* (important), *Delegate* (urgent), *Drop* (neither) – and place each task by its `urgent` and `important` flags. | 01, 02 | T: C01, C43 |
-| SR-TSK-02 | The user shall be able to add a task with a title (required), notes, tags and a quadrant, and edit all of these later. A task without a title shall not be saved. | 01 | T: B01, B02; M1 |
+| SR-TSK-02 | The user shall be able to add a task with a title (required), notes, tags and a quadrant, and edit all of these later. A task without a title shall not be saved. | 01 | T: B01, B02 |
 | SR-TSK-03 | Tags shall be stored trimmed, in lower case and without a leading `#`; empty and duplicate tags shall be discarded. | 01 | T: C09 |
 | SR-TSK-04 | Every change to a task shall set a new `updatedAt` that is later than the previous one, even if the previous one lies in the future. | 01 | T: C14, C15 |
-| SR-TSK-05 | Finishing a task shall set `done` and `doneAt`. Finishing shall be possible with the circle on the card, by dropping the card on ✓, and in the editor. | 01, 02 | T: B03, B06; M1, M3 |
-| SR-TSK-06 | Deleting a task shall mark it as deleted (tombstone) and not remove it, so other devices learn about the deletion. | 01 | T: C12, B04; M1 |
-| SR-TSK-07 | After finishing or deleting, the app shall offer Undo for 4 seconds; Undo shall restore the previous state. | 01 | T: B03, B04; M1 |
-| SR-TSK-08 | The user shall be able to move a task to another quadrant by dragging with the mouse or by long press and drag on touch screens. The moved task shall change its `urgent` / `important` flags. | 02 | T: B05; M3 |
+| SR-TSK-05 | Finishing a task shall set `done` and `doneAt`. Finishing shall be possible with the circle on the card, by dropping the card on ✓, and in the editor. | 01, 02 | T: B03, B06; M3 |
+| SR-TSK-06 | Deleting a task shall mark it as deleted (tombstone) and not remove it, so other devices learn about the deletion. | 01 | T: C12, B04 |
+| SR-TSK-07 | After finishing or deleting, the app shall offer Undo for 4 seconds; Undo shall restore the previous state. | 01 | T: B03, B04 |
+| SR-TSK-08 | The user shall be able to move a task to another quadrant by dragging with the mouse or by long press and drag on touch screens. The moved task shall change its `urgent` / `important` flags. | 02 | T: B05, B21; M3 |
 | SR-TSK-09 | All user-entered text (title, notes, tags) shall be escaped before it is rendered as HTML. | 01 | T: C02 |
 | SR-TSK-12 | Within a quadrant, tasks shall be shown in ascending `order`; new tasks and tasks moved to another quadrant shall go to the bottom. | 01, 02 | T: C43, B05 |
 
@@ -55,31 +55,31 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 |---|---|---|---|
 | SR-FLT-01 | The tag chips shall be built from the tags of open tasks only; done and deleted tasks shall not contribute. | 03 | T: C04 |
 | SR-FLT-03 | The filter *All* shall show every open task, and a tag filter the open tasks with that tag. | 03 | T: C05, C43, B07 |
-| SR-FLT-05 | When no open task matches the active filter any more, the filter shall fall back to *All*. | 03 | T: C08; M2 |
+| SR-FLT-05 | When no open task matches the active filter any more, the filter shall fall back to *All*. | 03 | T: C08, B26 |
 | SR-FLT-06 | While a tag filter is active, a new task shall have that tag preselected. | 03, 01 | T: B07 |
 
 ### 3.3 Done archive (UC-04)
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
-| SR-ARC-01 | The Done archive shall list the finished, not deleted tasks, newest first, and allow restoring a task to the matrix or deleting it. | 04 | T: C44, B08; M4 |
+| SR-ARC-01 | The Done archive shall list the finished, not deleted tasks, newest first, and allow restoring a task to the matrix or deleting it. | 04 | T: C44, B08 |
 
 ### 3.4 Browser-only use, export and import (UC-05)
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
-| SR-LOC-01 | Without a connected file the app shall work completely, keeping the tasks in the browser, and say so in the status line. | 05 | T: B09; M5 |
-| SR-LOC-03 | *Download copy* shall export the current list as a `todos.json` task document. | 05 | T: B10; M5 |
+| SR-LOC-01 | Without a connected file the app shall work completely, keeping the tasks in the browser, and say so in the status line. | 05 | T: B09 |
+| SR-LOC-03 | *Download copy* shall export the current list as a `todos.json` task document. | 05 | T: B10 |
 | SR-LOC-05 | A file that is not valid JSON or not in Eisenhower format shall be refused by *Read JSON* and by every load from the connected file, and shall never be overwritten. | 05, 13 | T: C18, B11, B15 |
-| SR-LOC-07 | *Read JSON* shall merge the tasks of a file into the current list; per task the newer version shall win. | 05 | T: B11; M5 |
+| SR-LOC-07 | *Read JSON* shall merge the tasks of a file into the current list; per task the newer version shall win. | 05 | T: B11 |
 
 ### 3.5 Local task file (UC-13)
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
-| SR-FIL-01 | The user shall be able to connect an existing JSON file with *Open file*. The app shall read it, merge it with the current list, write the result back and remember the file for the next start. | 13 | T: B12; M6, M15 |
+| SR-FIL-01 | The user shall be able to connect an existing JSON file with *Open file*. The app shall read it, merge it with the current list, write the result back and remember the file for the next start. | 13 | T: B12, B20, B22; M6, M15 |
 | SR-FIL-02 | File actions shall be offered only where the browser can write files (feature detection, no browser sniffing); otherwise the menu shall say that tasks are kept in the browser. | 13, 05 | T: B17 |
-| SR-FIL-03 | After a restart, if file access is not granted, the app shall show a banner to allow access and shall not touch the file before the user allows it. | 13 | M14 |
+| SR-FIL-03 | After a restart, if file access is not granted, the app shall show a banner to allow access and shall not touch the file before the user allows it. | 13 | T: B20; M14 |
 | SR-FIL-04 | *New file* shall be offered only where the browser supports creating files. | 13 | I (app.js: FS_SAVE); M15 |
 | SR-FIL-05 | Only one file dialog shall be open at a time; a second *Open file* or *New file* while one is open shall be ignored with a hint, not an error (L-011). | 13 | T: B19 |
 
@@ -94,9 +94,9 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-SYN-05 | The task document shall be normalised on load: missing fields get defaults, entries without `id` are dropped, a missing task list gives an empty list. | 07 | T: C09, C10 |
 | SR-SYN-08 | The app shall write the file only when the merged list differs from the stored one; the order of tasks alone shall not count as a difference. | 07 | T: C16, B16 |
 | SR-SYN-09 | Before every write the app shall read and merge the stored file, so changes made by other devices or tools are kept. A file has no write lock: if two writers save at the same moment, the file sync tool may keep a conflict copy. | 07 | T: B14 |
-| SR-SYN-10 | A sync shall start when the app opens, when it becomes visible again and about 800 ms after a change; pending changes shall be written when the app goes to the background; *Reload* shall start one on demand. | 07 | T: B12, B13; M6 |
-| SR-SYN-12 | A change made while the file cannot be read or written shall stay in the local cache, marked as not yet saved, and be written at a later sync. | 08 | M9 |
-| SR-SYN-13 | The status line shall tell the user the sync state and, on failure, the cause: access needed, file could not be read, saving failed, or invalid file. | 07, 08 | M6, M9; I (app.js: setStatus) |
+| SR-SYN-10 | A sync shall start when the app opens, when it becomes visible again and about 800 ms after a change; pending changes shall be written when the app goes to the background; *Reload* shall start one on demand. | 07 | T: B12, B13, B22; M6 |
+| SR-SYN-12 | A change made while the file cannot be read or written shall stay in the local cache, marked as not yet saved, and be written at a later sync. | 08 | T: B25 |
+| SR-SYN-13 | The status line shall tell the user the sync state and, on failure, the cause: access needed, file could not be read, saving failed, or invalid file. | 07, 08 | T: B25; M6; I (app.js: setStatus) |
 | SR-SYN-14 | The stored file shall be pretty-printed JSON with the tasks sorted by `createdAt`, so diffs stay readable and the order is stable. | 07 | T: C45 |
 
 ### 3.7 PWA and offline start (UC-09)
@@ -104,10 +104,11 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
 | SR-PWA-01 | The app shall provide a valid web app manifest (name "Eisenhower") with icons that are part of the deployment, so it can be installed on PC and phone. | 09 | T: S03 |
-| SR-PWA-02 | The service worker shall pre-cache every deployed app file, so the app starts offline. | 09 | T: S02; M9 |
+| SR-PWA-02 | The service worker shall pre-cache every deployed app file, so the app starts offline. | 09 | T: S02, B23 |
 | SR-PWA-03 | The service worker shall serve same-origin files network-first and use the cache only when the network fails; it shall not handle requests to other origins. | 09 | I (sw.js) |
 | SR-PWA-04 | The service worker cache name shall contain the app version, so a new version drops the old cache. | 09, 10 | T: S06 |
-| SR-PWA-06 | The app shall support light and dark mode and a phone in portrait orientation. | 09 | M10 |
+| SR-PWA-06 | The app shall support light and dark mode and a phone in portrait orientation: no horizontal scrolling, all four quadrants on screen. | 09 | T: B24; M10 |
+| SR-PWA-07 | All text shall have a contrast ratio of at least 4.5:1 against its background in light and dark mode (WCAG AA). Example: muted text #5E6B7A on #FFFFFF = 5.4:1. | 09 | T: B24 |
 
 ## 4. Non-functional requirements
 
@@ -206,31 +207,35 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | B17 | without file access in the browser the file actions are hidden | SR-FIL-02 |
 | B18 | the menu shows the version | SR-REL-03 |
 | B19 | a second click on Open file while the file dialog is open does not fail | SR-FIL-05 |
+| B20 | after a restart the remembered file needs Allow and then syncs again | SR-FIL-01, SR-FIL-03 |
+| B21 | long press and drag on a touch screen moves a card to another quadrant | SR-TSK-08 |
+| B22 | two devices connected to the same file see each other's changes | SR-FIL-01, SR-SYN-10 |
+| B23 | after the first visit the app starts without network | SR-PWA-02 |
+| B24 | the layout fits a portrait phone and all text is readable in light and dark mode | SR-PWA-06, SR-PWA-07 |
+| B25 | a change made while the file cannot be written is kept and written later | SR-SYN-12, SR-SYN-13 |
+| B26 | finishing the last task with the active tag returns the filter to All | SR-FLT-05 |
 
 ## 6. Manual checks
 
+What a browser test cannot reach: the system file dialog, the browser's own permission prompt, real phones and the real file sync tool.
 Run on `localhost` (PC, and phone through USB port forwarding), see `README.md`, before every release PR.
 
 | ID | Check | Requirements |
 |---|---|---|
-| M1 | Add, edit, tag, finish, delete a task; Undo works | SR-TSK-02, SR-TSK-05, SR-TSK-06, SR-TSK-07 |
-| M2 | Filter by tag, finish the last task with that tag → filter returns to *All* | SR-FLT-05 |
-| M3 | Drag between quadrants with the mouse and with long press on the phone; drop on ✓ | SR-TSK-05, SR-TSK-08 |
-| M4 | Done archive: restore and delete | SR-ARC-01 |
-| M5 | No file connected: status text, *Download copy*, *Read JSON* | SR-LOC-01, SR-LOC-03, SR-LOC-07 |
-| M6 | File in a synced folder: a change on the PC appears on the phone after reopening, and the other way round | SR-FIL-01, SR-SYN-10, SR-SYN-13 |
-| M9 | Make the file unavailable, change a task, make it available again → the change is written; the app also starts offline | SR-SYN-12, SR-SYN-13, SR-PWA-02 |
-| M10 | Light and dark mode; phone in portrait; the menu shows version and build | SR-PWA-06, SR-REL-03 |
-| M14 | Restart with a connected file: the banner asks for access, *Allow* reconnects | SR-FIL-03 |
+| M3 | On a real phone: long press and drag a card into another quadrant and onto ✓ | SR-TSK-05, SR-TSK-08 |
+| M6 | File in a folder synced by Syncthing: a change on the PC appears on the phone after reopening, and the other way round | SR-FIL-01, SR-SYN-10, SR-SYN-13 |
+| M10 | Light and dark mode and the phone in portrait look right; the menu shows version and build | SR-PWA-06, SR-REL-03 |
+| M14 | Restart Chrome or Edge with a connected file: *Allow* in the banner brings up the browser's own permission prompt, and accepting it reconnects | SR-FIL-03 |
 | M15 | Android, Chrome: *Open file* works with a downloaded `todos.json`; *New file* is hidden or works | SR-FIL-01, SR-FIL-04 |
 
 ## 7. Known gaps
 
-- `app.js` is exercised by the browser tests (B) but has no unit tests; error texts and retry triggers are checked manually (M6, M9).
-- The system file picker and a real phone cannot be automated; the browser tests use a simulated file (`tests/browser/fake-fs.js`). M6, M14 and M15 cover the real thing.
-- Long press on touch is checked manually only (M3).
+- The browser tests use a simulated file system (`tests/browser/fake-fs.js`, `disk-fs.js`, `opfs-fs.js`). They verify the app's logic, not the behaviour of the system file dialog, the browser's permission prompt, Android or Syncthing; M6, M14 and M15 cover those.
+- B21 synthesises touch pointer events; real touch hardware is checked in M3.
+- B24 checks layout rules and contrast, not whether the design looks right; that stays M10.
+- `app.js` has no unit tests; it is exercised by the browser tests.
 
-## 8. Not adopted from the GitLab version
+## 8. Not adopted or retired
 
 | ID | Reason |
 |---|---|
@@ -253,6 +258,11 @@ Run on `localhost` (PC, and phone through USB port forwarding), see `README.md`,
 | S09 | Tested SR-PWA-05 |
 | M7 | GitLab history mode removed |
 | M8 | GitLab sign-out removed |
+| M1 | Retired: automated by B01 … B04 |
+| M2 | Retired: automated by B26 |
+| M4 | Retired: automated by B08 |
+| M5 | Retired: automated by B09 … B11 |
+| M9 | Retired: automated by B23, B25 |
 
 ## 9. Planned
 

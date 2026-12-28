@@ -201,15 +201,13 @@ Concise, crisp, no fluff, brutally honest. Applies to commits, PRs, docs, review
 - Mark uncertainty explicitly instead of hiding it.
 - Shortest wording that is still complete.
 
-### Pull requests
+### Pull requests and changelog
 
-Every PR has a short description:
-
-```
-What:  one or two lines, the change
-Why:   the requirement or backlog item (IDs)
-Check: what was verified (C/S/B tests, M checks) and what is still open
-```
+- A PR has a title only, no description.
+- What changed, why, and how it was checked goes into `CHANGELOG.md` instead: one short line per PR under the
+  version in progress, with the PR number. Written in the same PR, so the changelog is always current.
+- No tool footers or advertising lines ("Generated with …") and no tool trailers (`Co-Authored-By: <tool>`,
+  session links) in commits or PRs.
 
 ### Rules for agents
 
