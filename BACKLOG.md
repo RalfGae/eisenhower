@@ -4,7 +4,6 @@ Apply the algorithm (`docs/guidelines.md` §2) before an item becomes a feature 
 
 | Item | Branch | Reserved IDs |
 |---|---|---|
-| Resize the matrix rows with the center dot (10–90 %) | feature/split-handle | UC-11, SR-LAY-01 … 06 |
 | Version, help and "What's new" | feature/whats-new | UC-12, SR-VER-01 … 06 |
 | Browser test for long press on touch (today M3) | – | – |
 | n8n: add tasks to the file from outside (IF-02) | – | – |

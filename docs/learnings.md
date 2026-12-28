@@ -116,3 +116,10 @@ Cause:          The test cards had evenly spaced `order` values; re-placing a ca
 Handoff:        Requirement → test
 Countermeasure: Level 2 – B29 first creates uneven gaps, so a needless re-placement changes the stored order. Seen failing without the guard. Same lesson as L-007: test data must be able to reveal the fault.
 Status:         absorbed
+
+## L-015 – 2026-12-28 – Two split tests passed for the wrong reason
+What:           B41 first failed in an unexpected place: its wait for "the layout entry is in the file" passed before the entry was written, because `?.order ?? 0` turned a missing entry into 0, which is "< 0.35". B38 passed with a wrongly computed split, because its tolerance (0.66 … 0.74) was wider than the error.
+Cause:          A default value in an assertion that already satisfies it, and a tolerance chosen without asking which fault it must catch.
+Handoff:        Requirement → test
+Countermeasure: Level 3 – rule for agents: no defaults that satisfy the assertion, tolerances tighter than the fault (guidelines). B41 uses `?? 1`, B38 checks 0.3 ± 0.02; both seen failing against broken code.
+Status:         absorbed

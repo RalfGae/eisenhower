@@ -215,6 +215,7 @@ Concise, crisp, no fluff, brutally honest. Applies to commits, PRs, docs, review
 - Before declaring something impossible, try the documented path (L-006).
 - When you notice a failure, record it in `docs/learnings.md` and add its countermeasure.
 - See every new test fail once: break the code it guards, run it, restore (L-007).
+- No assertion may pass when the thing it checks is missing: no defaults like `?? 0` that already satisfy it, and tolerances tighter than the fault to catch (L-015).
 - Do not mark work done while any test fails.
 - Do not weaken, skip or delete a test to make it pass. If a test is wrong, change the requirement first and say so.
 - Retired IDs are never reused.

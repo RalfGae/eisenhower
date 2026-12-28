@@ -4,6 +4,7 @@ One entry per merged PR: what changed, why, how it was checked. Kept short.
 
 ## 0.2.0 - unreleased
 
+- **#7 Split handle** – dot on the matrix centre resizes the rows (10 … 90 %): mouse drag, long press on touch, double-click/tap resets, arrow keys in 2 % steps; stored in the file as hidden entry `layout`, same on every device. Why: backlog. Check: C24 … C27, S12, B38 … B41, each seen failing against broken code (L-015).
 - **#6 Archive and review** – Review of the last 14 days in the archive; *Clear history* with confirmation, kept cleared across devices by a hidden marker; *Replace from JSON* with Undo (browser only); "no tag" chip; backup reminder without a file. Why: backlog. Check: C03 … C48, B31 … B37, each seen failing against broken code.
 - **#5 Ranking** – drag a card to any slot, in its own or another quadrant; a line marks the slot; long lists scroll at the edge; renumbering stamps every moved task so the order syncs. New, edited-across and restored tasks go to the bottom. Why: backlog. Check: C28 … C31, C46, C47, B27 … B30, each seen failing against broken code (L-014).
 - **#4 Backlog** – OpenSSF Scorecard noted as a research item. Why: decide later. Check: docs only.

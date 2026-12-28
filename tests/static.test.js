@@ -109,3 +109,10 @@ test("S23 JSON files in the repository root are ignored except package files and
   const lines = read(".gitignore").split(/\r?\n/);
   for(const l of ["/*.json", "!/package.json", "!/package-lock.json", "!/todos.json"]) assert.ok(lines.includes(l), `.gitignore lacks ${l}`);
 });
+
+test("S12 the split dot shares the Drop quadrant's grid cell, so that quadrant is placed explicitly", () => {
+  const css = read("styles.css");
+  assert.match(css, /\.quad\[data-drop="q4"\]\{grid-column:3;grid-row:3\}/);
+  assert.match(css, /#split\{grid-column:3;grid-row:3;/);
+  assert.match(read("index.html"), /<button id="split" role="slider"/);
+});
