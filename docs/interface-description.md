@@ -53,7 +53,7 @@ Task data is never sent over the network (SR-SEC-02).
 
 ## IF-04 Build stamp
 
-`app.js` contains `const BUILD = "__BUILD__";`. The deploy job replaces it with the first 8 characters of the commit id; the menu shows it next to the version (SR-REL-03). Locally the menu shows "local".
+`app.js` contains `const BUILD = "__BUILD__";`. The deploy job replaces it with the first 8 characters of the commit id; the menu and the help show it next to the version (SR-REL-03). Locally they show "local".
 
 ## IF-05 Hidden entries
 

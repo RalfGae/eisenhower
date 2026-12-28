@@ -135,6 +135,9 @@ function removeTask(id){
 }
 
 /* ---------- Rendering ---------- */
+// The slider announces the limits the code enforces; they are not repeated in the markup.
+$("#split").setAttribute("aria-valuemin", Math.round(SPLIT_MIN * 100));
+$("#split").setAttribute("aria-valuemax", Math.round(SPLIT_MAX * 100));
 function applySplit(r = getSplit(state.tasks)){
   $("#matrix").style.gridTemplateRows = `18px ${r}fr ${1 - r}fr`;
   $("#split").setAttribute("aria-valuenow", Math.round(r * 100));
