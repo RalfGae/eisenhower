@@ -60,3 +60,38 @@ Cause:          Only the GraphQL path is blocked in this environment; the REST A
 Handoff:        Assumption → statement to the user
 Countermeasure: Level 4 – guidelines, rules for agents: try the documented path before declaring something impossible. Not automatable: it is a judgement step.
 Status:         absorbed
+
+## L-007 – 2026-12-28 – A browser test passed with the behaviour it guards removed
+What:           B16 ("file is not rewritten when nothing changed") still passed after the guard against needless writes was deleted from `app.js`.
+Cause:          The test counted writes only after connecting, and none of its later steps triggered a save; it never exercised the guarded path.
+Handoff:        Requirement → test
+Countermeasure: Level 3 – rule for agents: break the guarded code once and see every new test fail before trusting it (guidelines). B16 now counts from zero. Level 2 (mutation testing in CI) is possible later; not worth the tooling yet.
+Status:         absorbed
+
+## L-008 – 2026-12-28 – Hidden undo toast showed at the bottom edge
+What:           The undo toast, when hidden, still peeked out at the bottom of the phone screen (seen in a screenshot, present since v0.1).
+Cause:          It was hidden only by moving it down by its own height; with the safe-area offset part of it stayed on screen.
+Handoff:        Design → code
+Countermeasure: Level 2 – B03 now asserts the toast is hidden before and visible after finishing a task; the toast is hidden with `visibility`, not only moved.
+Status:         absorbed
+
+## L-009 – 2026-12-28 – First CI run failed: runner image moved
+What:           The first GitHub Actions run failed at `playwright install`: "Playwright does not support chromium on ubuntu26.04-x64". Locally everything was green.
+Cause:          `runs-on: ubuntu-latest` had moved to Ubuntu 26.04, which the pinned Playwright 1.56.1 does not support. A pinned tool on a moving platform.
+Handoff:        Code → release (CI)
+Countermeasure: Level 1 – jobs run on `ubuntu-24.04`. Level 2 – S21 fails if any job uses a `latest` image (SR-REL-06).
+Status:         absorbed
+
+## L-010 – 2026-12-28 – Local setup had Node 18; nothing said Node 22 was needed
+What:           The first local test run was about to happen on Node 18.19.1 (Ubuntu's `apt` package). `npm test` needs Node 22 (glob patterns in `node --test`); the README did not say so.
+Cause:          The required version was only implicit in the CI file.
+Handoff:        Code → use (developer setup)
+Countermeasure: Level 1 – `engines` + `.npmrc engine-strict=true`: `npm install` refuses an old Node with a clear message. `.nvmrc` for `nvm install`. Level 2 – S22 keeps package.json, .nvmrc and CI on the same version (SR-REL-07).
+Status:         absorbed
+
+## L-011 – 2026-12-28 – Manual test: "File picker already active", test file inside the repo
+What:           During the first manual check, clicking *Open file* a second time showed the raw browser error "Failed to execute 'showOpenFilePicker' on 'Window': File picker already active." The test task file lay untracked in the repository folder, one `git add .` away from being committed.
+Cause:          The app did not guard against a second picker call while the first dialog was still open, and showed browser errors unfiltered. Nothing kept task files out of git.
+Handoff:        Code → use (manual check); developer setup
+Countermeasure: Level 2 – SR-FIL-05 / B19: a second click is ignored with a hint (the fake file system now rejects concurrent pickers like Chrome). Level 1 – `.gitignore` ignores every JSON file in the root except package files and the template; S23 guards the rule (SR-REL-08).
+Status:         absorbed

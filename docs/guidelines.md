@@ -216,6 +216,7 @@ Check: what was verified (C/S/B tests, M checks) and what is still open
 - Read `docs/learnings.md` before starting work.
 - Before declaring something impossible, try the documented path (L-006).
 - When you notice a failure, record it in `docs/learnings.md` and add its countermeasure.
+- See every new test fail once: break the code it guards, run it, restore (L-007).
 - Do not mark work done while any test fails.
 - Do not weaken, skip or delete a test to make it pass. If a test is wrong, change the requirement first and say so.
 - Retired IDs are never reused.
