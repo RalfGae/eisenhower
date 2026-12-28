@@ -36,7 +36,7 @@ feature/* one change, PR into develop
 
 ### Testing locally
 
-One-time setup:
+One-time setup – needs **Node 22 or newer** (`node --version`; with nvm: `nvm install` reads `.nvmrc`):
 
 ```
 npm install

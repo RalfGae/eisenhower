@@ -96,3 +96,11 @@ test("S21 every workflow job runs on a pinned runner image", () => {
   assert.ok(images.length > 0);
   for(const i of images) assert.doesNotMatch(i, /latest/, `runs-on: ${i} moves under our feet`);
 });
+
+test("S22 the required Node version is declared, enforced and the same as in CI", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const major = Number(pkg.engines.node.match(/^>=(\d+)$/)[1]);
+  assert.equal(read(".nvmrc").trim(), String(major));
+  assert.match(read(".npmrc"), /^engine-strict=true$/m);
+  assert.equal(Number(ci.match(/node-version: (\d+)/)[1]), major);
+});

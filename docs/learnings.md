@@ -81,3 +81,10 @@ Cause:          `runs-on: ubuntu-latest` had moved to Ubuntu 26.04, which the pi
 Handoff:        Code → release (CI)
 Countermeasure: Level 1 – jobs run on `ubuntu-24.04`. Level 2 – S21 fails if any job uses a `latest` image (SR-REL-06).
 Status:         absorbed
+
+## L-010 – 2026-12-28 – Local setup had Node 18; nothing said Node 22 was needed
+What:           The first local test run was about to happen on Node 18.19.1 (Ubuntu's `apt` package). `npm test` needs Node 22 (glob patterns in `node --test`); the README did not say so.
+Cause:          The required version was only implicit in the CI file.
+Handoff:        Code → use (developer setup)
+Countermeasure: Level 1 – `engines` + `.npmrc engine-strict=true`: `npm install` refuses an old Node with a clear message. `.nvmrc` for `nvm install`. Level 2 – S22 keeps package.json, .nvmrc and CI on the same version (SR-REL-07).
+Status:         absorbed
