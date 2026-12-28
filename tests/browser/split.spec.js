@@ -21,7 +21,7 @@ async function dragDot(page, y){
 }
 const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("eisenhower-cache")).tasks.find(t => t.id === "layout"));
 
-test("B38 dragging the dot with the mouse resizes the rows within 10 to 90 % and keeps the split after a reload", async ({ page }) => {
+test("B38 dragging the dot with the mouse resizes the rows within 20 to 80 % and keeps the split after a reload", async ({ page }) => {
   await open(page);
   expect(await share(page)).toBeCloseTo(0.5, 1);
   const r = await rows(page);
@@ -30,16 +30,16 @@ test("B38 dragging the dot with the mouse resizes the rows within 10 to 90 % and
   await expect.poll(async () => Math.abs((await stored(page))?.order - 0.3) < 0.02).toBe(true);
   expect(Math.abs(await share(page) - 0.3)).toBeLessThan(0.02);
   await dragDot(page, r.bottom + 200);
-  await expect.poll(() => share(page)).toBeGreaterThan(0.87);
-  expect((await stored(page)).order).toBe(0.9);
+  await expect.poll(() => share(page)).toBeGreaterThan(0.77);
+  expect((await stored(page)).order).toBe(0.8);
   await dragDot(page, r.top - 200);
-  await expect.poll(() => share(page)).toBeLessThan(0.13);
-  expect((await stored(page)).order).toBe(0.1);
+  await expect.poll(() => share(page)).toBeLessThan(0.23);
+  expect((await stored(page)).order).toBe(0.2);
   await page.reload();
-  await expect.poll(() => share(page)).toBeLessThan(0.13);
+  await expect.poll(() => share(page)).toBeLessThan(0.23);
 });
 
-test("B39 on a touch screen the dot moves only after a long press", async ({ page, isMobile }) => {
+test("B39 on a touch screen the dot moves only after a long press of half a second; it is 16.5 px across with a larger touch target", async ({ page, isMobile }) => {
   test.skip(!isMobile, "touch only");
   await open(page);
   const r = await rows(page), d = await page.locator("#split").boundingBox();
@@ -52,9 +52,12 @@ test("B39 on a touch screen the dot moves only after a long press", async ({ pag
     ev("pointerup", toY);
   }, { x: d.x + d.width / 2, y: d.y + d.height / 2, holdMs, toY });
   const target = r.top + (r.bottom - r.top) * 0.75;
-  await touchDrag(200, target);
+  expect(Math.abs(d.width - 16.5)).toBeLessThan(0.3);
+  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, { x: d.x + d.width / 2 + 13, y: d.y + d.height / 2 });
+  expect(hit).toBe("split");
+  await touchDrag(350, target);
   expect(await share(page)).toBeCloseTo(0.5, 1);
-  await touchDrag(1150, target);
+  await touchDrag(650, target);
   await expect.poll(() => share(page)).toBeGreaterThan(0.7);
 });
 

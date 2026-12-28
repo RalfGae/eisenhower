@@ -49,8 +49,10 @@ header{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
 /* The split dot shares the Drop quadrant's grid cell and sits on its top left corner, i.e. the matrix centre. */
 .quad[data-drop="q4"]{grid-column:3;grid-row:3}
 #split{grid-column:3;grid-row:3;align-self:start;justify-self:start;z-index:5;
-  width:22px;height:22px;margin:0;border-radius:50%;background:var(--ink);border:3px solid var(--bg);
+  width:16.5px;height:16.5px;margin:0;padding:0;border-radius:50%;background:var(--ink);border:2.25px solid var(--bg);
   transform:translate(calc(-50% - 3px), calc(-50% - 3px));touch-action:none;cursor:row-resize}
+#split::after{content:"";position:absolute;inset:-8.25px;border-radius:50%} /* touch target 28.5 px */
+#split{position:relative}
 #split.active{transform:translate(calc(-50% - 3px), calc(-50% - 3px)) scale(1.35)}
 .axis{font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:center;letter-spacing:.02em}
 .axis.v{writing-mode:vertical-rl;transform:rotate(180deg)}
@@ -129,3 +131,4 @@ textarea{resize:vertical;min-height:84px}
 #toast.show{transform:translateX(-50%) translateY(0);visibility:visible}
 #toast button{font-weight:700;color:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#helpDlg h4{margin:12px 0 4px;font-size:13px;color:var(--muted)}

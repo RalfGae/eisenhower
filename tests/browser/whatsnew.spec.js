@@ -78,12 +78,30 @@ test("B45 the popup waits for the first sync, so an acknowledgement from another
   await expect(page.locator("#newsDlg")).not.toBeVisible();
 });
 
-test("B46 the help shows how to use the app together with version and build", async ({ page }) => {
+test("B46 the help opens with a quick start of 4 steps and 2 hints, together with version and build", async ({ page }) => {
   await open(page);
   await page.click("#helpBtn");
   await expect(page.locator("#helpDlg")).toBeVisible();
-  await expect(page.locator("#helpDlg .help li")).toHaveCount(4);
+  await expect(page.locator("#helpDlg h3")).toHaveText("Quick start");
+  await expect(page.locator("#helpDlg ol.help li")).toHaveCount(4);
+  await expect(page.locator("#helpDlg ul.help li")).toHaveCount(2);
   await expect(page.locator("#helpVersion")).toHaveText(`Version ${APP_VERSION} · local`);
   await page.click("#helpClose");
   await expect(page.locator("#helpDlg")).not.toBeVisible();
+});
+
+test("B47 What's new in the help shows the notes of every version and records nothing new", async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(300);
+  await expect(page.locator("#newsDlg")).not.toBeVisible();
+  await page.click("#helpBtn");
+  await page.click("#helpNews");
+  await expect(page.locator("#helpDlg")).not.toBeVisible();
+  await expect(page.locator("#newsDlg")).toBeVisible();
+  const versions = Object.keys(RELEASE_NOTES).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  await expect(page.locator("#newsList h4")).toHaveText(versions);
+  await expect(page.locator("#newsList li")).toHaveCount(Object.values(RELEASE_NOTES).flat().length);
+  await page.click("#newsOk");
+  await expect(page.locator("#newsDlg")).not.toBeVisible();
+  await expect.poll(() => seenNow(page)).toBe(APP_VERSION);
 });

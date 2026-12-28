@@ -13,7 +13,8 @@ const RELEASE_NOTES = {
     "The ✓ archive opens with a Review of what you finished in the last 14 days.",
     "Clear history in the ⋯ menu removes done and deleted tasks for good.",
     "New filter chip \"no tag\" shows the tasks without a tag.",
-    "Without a file: Replace from JSON restores a backup, and the status line reminds you to make one."
+    "Without a file: Replace from JSON restores a backup, and the status line reminds you to make one.",
+    "The ? help starts with a quick start and shows these notes again under What's new."
   ]
 };
 const DAY = 864e5;
@@ -162,7 +163,7 @@ function bottomOrder(tasks, q, nowMs = Date.now()){
 
 // The matrix split (share of the rows' height for the upper row) lives in the task list as a hidden,
 // deleted entry, so it syncs like a task and older app versions ignore it. The share is kept in "order".
-const SPLIT_DEFAULT = 0.5, SPLIT_MIN = 0.1, SPLIT_MAX = 0.9;
+const SPLIT_DEFAULT = 0.5, SPLIT_MIN = 0.2, SPLIT_MAX = 0.8;
 const clampSplit = r => Number.isFinite(r) ? Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, r)) : SPLIT_DEFAULT;
 function getSplit(tasks){
   const e = tasks.find(t => t.id === LAYOUT_ID);
@@ -197,11 +198,15 @@ function withSeenVersion(tasks, version, nowMs = Date.now(), { silent = false } 
 // { show, notes }: show the popup with the notes of every version newer than the seen one up to the current one.
 // { record }: nothing to show, but remember the current version (new user with an empty list, or a version
 // without notes).
+// The notes of every version up to the current one, newest first (help: "What's new").
+function allNotes(current = APP_VERSION, notes = RELEASE_NOTES){
+  return Object.keys(notes).filter(v => cmpVersion(v, current) <= 0)
+    .sort((a, b) => cmpVersion(b, a)).map(v => ({ version: v, items: notes[v] }));
+}
 function whatsNew(tasks, current = APP_VERSION, notes = RELEASE_NOTES){
   const seen = getSeenVersion(tasks);
   if(seen && cmpVersion(current, seen) <= 0) return { show: false, record: false };
-  const list = Object.keys(notes).filter(v => cmpVersion(v, current) <= 0 && (!seen || cmpVersion(v, seen) > 0))
-    .sort((a, b) => cmpVersion(b, a)).map(v => ({ version: v, items: notes[v] }));
+  const list = allNotes(current, notes).filter(n => !seen || cmpVersion(n.version, seen) > 0);
   const newcomer = !seen && !tasks.some(t => !isMeta(t));
   return list.length && !newcomer ? { show: true, notes: list } : { show: false, record: true };
 }
@@ -229,5 +234,5 @@ if(typeof module !== "undefined") module.exports = {
   normalize, merge, sorted, sameTasks, nextStamp, parseDoc, toDoc, docText,
   isOpen, matchesFilter, tagChips, validFilter, visibleIn, archive,
   RANK_STEP, placeAt, applyOrders, bottomOrder,
-  NO_TAG, CLEARED_ID, LAYOUT_ID, SEEN_ID, isMeta, cmpVersion, getSeenVersion, withSeenVersion, whatsNew, SPLIT_DEFAULT, SPLIT_MIN, SPLIT_MAX, clampSplit, getSplit, withSplit, applyCleared, historyCount, clearHistory, reviewGroups, backupHint
+  NO_TAG, CLEARED_ID, LAYOUT_ID, SEEN_ID, isMeta, cmpVersion, getSeenVersion, withSeenVersion, whatsNew, allNotes, SPLIT_DEFAULT, SPLIT_MIN, SPLIT_MAX, clampSplit, getSplit, withSplit, applyCleared, historyCount, clearHistory, reviewGroups, backupHint
 };
