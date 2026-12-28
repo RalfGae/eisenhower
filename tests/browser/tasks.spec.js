@@ -91,6 +91,7 @@ test("B08 the archive restores and deletes finished tasks", async ({ page }) => 
   await addTask(page, "q1", { title: "Remove" });
   for(const t of ["Keep", "Remove"]) await cardIn(page, "q1", t).locator("[data-check]").click();
   await page.click("#archiveBtn");
+  await page.click("#tabAll");
   await expect(page.locator("#alist .aitem")).toHaveCount(2);
   await page.locator("#alist .aitem", { hasText: "Keep" }).locator("[data-restore]").click();
   await page.locator("#alist .aitem", { hasText: "Remove" }).locator("[data-purge]").click();

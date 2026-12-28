@@ -2,7 +2,7 @@
 // UI, browser caches and file access. Pure logic lives in core.js.
 
 const BUILD = "__BUILD__"; // replaced with the commit id by the deploy job (SR-REL-03)
-const KEYS = { cache: "eisenhower-cache", idb: "eisenhower", handle: "handle" };
+const KEYS = { cache: "eisenhower-cache", backup: "eisenhower-last-backup", idb: "eisenhower", handle: "handle" };
 const SAVE_DELAY_MS = 800;
 const UNDO_MS = 4000;
 const LONG_PRESS_MS = 280, SLOP = 8;
@@ -41,6 +41,9 @@ function loadCache(){
   }catch(e){}
 }
 
+const lastBackup = () => { try{ return localStorage.getItem(KEYS.backup); }catch(e){ return null; } };
+const localStatus = () => backupHint(state.tasks, lastBackup());
+
 /* ---------- Status line ---------- */
 function setStatus(msg, err = false){ const s = $("#status"); s.textContent = msg; s.classList.toggle("err", err); }
 const fileLabel = () => fileHandle ? fileHandle.name : "no file";
@@ -62,7 +65,7 @@ function flush(){
   return saving;
 }
 async function doFlush(){
-  if(mode !== "file"){ cacheLocal(); setStatus("Saved in this browser"); return; }
+  if(mode !== "file"){ cacheLocal(); setStatus(localStatus()); return; }
   setStatus(fileLabel() + " · saving …");
   let remote;
   try{ remote = await readFileTasks(); }
@@ -142,9 +145,10 @@ function render(){
       <div class="list">${items.length ? items.map(card).join("") : `<div class="empty">Empty</div>`}</div>`;
   }
   $("#archiveCount").textContent = archive(state.tasks).length;
-  const { tags } = tagChips(state.tasks);
+  const { tags, hasNoTag } = tagChips(state.tasks);
   $("#tags").innerHTML = tags.length ? [`<button class="chip" data-tag="" aria-pressed="${!state.filter}">All</button>`,
-    ...tags.map(g => `<button class="chip" data-tag="${esc(g)}" aria-pressed="${state.filter === g}">#${esc(g)}</button>`)].join("") : "";
+    ...tags.map(g => `<button class="chip" data-tag="${esc(g)}" aria-pressed="${state.filter === g}">#${esc(g)}</button>`),
+    ...(hasNoTag ? [`<button class="chip" data-notag="1" aria-pressed="${state.filter === NO_TAG}">no tag</button>`] : [])].join("") : "";
   if($("#archiveDlg").open) renderArchive();
 }
 function card(t){
@@ -154,7 +158,15 @@ function card(t){
     <div class="body"><div class="t">${esc(t.title)}</div>
     ${meta.length ? `<div class="m">${meta.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}</div></div>`;
 }
+const dayLabel = g => g.offset === 0 ? "Today" : g.offset === 1 ? "Yesterday"
+  : g.date.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
 function renderArchive(){
+  const { groups, total } = reviewGroups(state.tasks);
+  $("#review").innerHTML = total
+    ? `<p class="note">${total} done in the last ${REVIEW_DAYS} days</p>` + groups.filter(g => g.items.length).map(g => `
+      <div class="rgroup" data-offset="${g.offset}"><h4>${dayLabel(g)} · ${g.items.length}</h4>
+        ${g.items.map(t => `<div class="aitem"><div class="body"><div class="t">${esc(t.title)}</div><small>${Q[qOf(t)].name}</small></div></div>`).join("")}</div>`).join("")
+    : `<p class="note">Nothing finished in the last ${REVIEW_DAYS} days.</p>`;
   const done = archive(state.tasks);
   $("#alist").innerHTML = done.length ? done.map(t => `
     <div class="aitem" data-id="${esc(t.id)}"><div class="body"><div class="t">${esc(t.title)}</div>
@@ -163,6 +175,12 @@ function renderArchive(){
       <button data-purge="${esc(t.id)}">Delete</button></div>`).join("")
     : `<p class="note">Nothing done yet. Tick a task or drop it on ✓.</p>`;
 }
+function showTab(review){
+  $("#tabReview").setAttribute("aria-selected", review); $("#tabAll").setAttribute("aria-selected", !review);
+  $("#review").hidden = !review; $("#alist").hidden = review;
+}
+$("#tabReview").onclick = () => showTab(true);
+$("#tabAll").onclick = () => showTab(false);
 
 /* ---------- Editor ---------- */
 let editing = null, pickQ = "q2";
@@ -176,7 +194,7 @@ function openEditor(id, q){
   $("#editTitle").textContent = editing ? "Edit task" : "New task";
   $("#fTitle").value = editing ? editing.title : "";
   $("#fNotes").value = editing ? editing.notes : "";
-  $("#fTags").value = editing ? editing.tags.join(", ") : (state.filter || "");
+  $("#fTags").value = editing ? editing.tags.join(", ") : (typeof state.filter === "string" ? state.filter : "");
   $("#fDelete").hidden = $("#fDone").hidden = !editing;
   renderPick(); $("#editDlg").showModal();
   if(!editing) $("#fTitle").focus();
@@ -208,10 +226,11 @@ $("#matrix").addEventListener("click", e => {
   const chk = e.target.closest("[data-check]"); if(chk) return complete(chk.dataset.check);
 });
 $("#tags").addEventListener("click", e => {
+  if(e.target.closest("[data-notag]")){ state.filter = NO_TAG; render(); return; }
   const c = e.target.closest("[data-tag]"); if(!c) return;
   state.filter = c.dataset.tag || null; render();
 });
-$("#archiveBtn").onclick = () => { renderArchive(); $("#archiveDlg").showModal(); };
+$("#archiveBtn").onclick = () => { renderArchive(); showTab(true); $("#archiveDlg").showModal(); };
 $("#archiveClose").onclick = () => $("#archiveDlg").close();
 $("#alist").addEventListener("click", e => {
   const r = e.target.closest("[data-restore]");
@@ -230,6 +249,8 @@ $("#menuBtn").onclick = () => {
   $("#fileRow").hidden = !FS_OPEN;
   $("#newFileBtn").hidden = !FS_SAVE;
   $("#reloadBtn").hidden = mode !== "file";
+  $("#replaceBtn").hidden = mode === "file";
+  $("#clearBtn").disabled = historyCount(state.tasks) === 0;
   $("#versionInfo").textContent = `Version ${APP_VERSION} · ${BUILD.startsWith("__") ? "local" : BUILD}`;
   $("#menuDlg").showModal();
 };
@@ -241,6 +262,37 @@ $("#exportBtn").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([docText(state.tasks)], { type: "application/json" }));
   a.download = "todos.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  try{ localStorage.setItem(KEYS.backup, now()); }catch(e){}
+  if(mode !== "file") setStatus(localStatus());
+};
+
+/* ---------- Confirmation, clear history, replace ---------- */
+function ask(text){
+  return new Promise(resolve => {
+    $("#confirmText").textContent = text;
+    const done = answer => { $("#confirmDlg").close(); $("#menuDlg").close(); resolve(answer); };
+    $("#confirmYes").onclick = () => done(true);
+    $("#confirmNo").onclick = () => done(false);
+    $("#confirmDlg").onclose = () => resolve(false);
+    $("#confirmDlg").showModal();
+  });
+}
+$("#clearBtn").onclick = async () => {
+  const n = historyCount(state.tasks);
+  if(!await ask(`Clear the history? ${n} done and deleted tasks are removed for good; open tasks stay. This cannot be undone.`)) return;
+  state.tasks = clearHistory(state.tasks); schedule(); render();
+  toast("History cleared");
+};
+$("#replaceBtn").onclick = () => $("#replaceInput").click();
+$("#replaceInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  let incoming;
+  try{ incoming = normalize(parseDoc(await f.text())); }
+  catch(err){ $("#menuDlg").close(); setStatus("Read failed: " + err.message.replace(/^Stored file/, "file"), true); return; }
+  if(!await ask(`Replace all tasks in this browser with the ${incoming.filter(t => !t.deleted).length} tasks from ${f.name}?`)) return;
+  const prev = state.tasks;
+  state.tasks = incoming; schedule(); render();
+  toast("List replaced", () => { state.tasks = prev; schedule(); render(); });
 };
 $("#importBtn").onclick = () => $("#importInput").click();
 $("#importInput").onchange = async e => {
@@ -362,9 +414,9 @@ document.addEventListener("visibilitychange", () => {
 });
 (async function init(){
   loadCache(); render();
-  if(!FS_OPEN){ setStatus("Saved in this browser"); return; }
+  if(!FS_OPEN){ setStatus(localStatus()); return; }
   let h = null; try{ h = await kv("get", KEYS.handle); }catch(e){}
-  if(!h){ setStatus("Saved in this browser · no file connected"); return; }
+  if(!h){ setStatus(localStatus()); return; }
   fileHandle = h;
   const p = await h.queryPermission({ mode: "readwrite" });
   if(p === "granted"){ mode = "file"; await pull(); return; }

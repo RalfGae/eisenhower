@@ -23,14 +23,30 @@ test("C02 esc escapes all HTML special characters", () => {
 
 test("C04 tagChips ignores done and deleted tasks", () => {
   const tagged = task("a", { tags: ["work"] });
-  assert.deepEqual(C.tagChips([tagged, task("b", { tags: ["old"], done: true }), task("c", { tags: ["gone"], deleted: true })]), { tags: ["work"] });
-  assert.deepEqual(C.tagChips([]), { tags: [] });
+  assert.equal(C.tagChips([tagged, task("b", { done: true }), task("c", { deleted: true })]).hasNoTag, false);
+  assert.deepEqual(C.tagChips([task("d", { tags: ["old"], done: true }), task("e")]), { tags: [], hasNoTag: false });
+  assert.deepEqual(C.tagChips([tagged, task("g", { tags: ["gone"], deleted: true })]), { tags: ["work"], hasNoTag: false });
 });
 
-test("C05 matchesFilter handles all and a tag", () => {
+test("C03 tagChips offers 'no tag' only when open tasks with and without tags exist", () => {
+  const tagged = task("a", { tags: ["work"] }), plain = task("b");
+  assert.deepEqual(C.tagChips([tagged, plain]), { tags: ["work"], hasNoTag: true });
+  assert.equal(C.tagChips([plain]).hasNoTag, false);
+  assert.equal(C.tagChips([tagged]).hasNoTag, false);
+  assert.equal(C.tagChips([]).hasNoTag, false);
+});
+
+test("C05 matchesFilter handles all, a tag and 'no tag'", () => {
   const tagged = task("a", { tags: ["work"] }), plain = task("b");
   assert.ok(C.matchesFilter(tagged, null) && C.matchesFilter(plain, null));
   assert.ok(C.matchesFilter(tagged, "work") && !C.matchesFilter(plain, "work"));
+  assert.ok(!C.matchesFilter(tagged, C.NO_TAG) && C.matchesFilter(plain, C.NO_TAG));
+});
+
+test("C06 a user tag called 'no tag' never equals the 'no tag' filter", () => {
+  const odd = task("a", { tags: ["no tag"] });
+  assert.ok(C.matchesFilter(odd, "no tag"));
+  assert.ok(!C.matchesFilter(odd, C.NO_TAG));
 });
 
 test("C08 validFilter falls back to all when nothing matches anymore", () => {
@@ -39,6 +55,9 @@ test("C08 validFilter falls back to all when nothing matches anymore", () => {
   assert.equal(C.validFilter("work", [plain]), null);
   assert.equal(C.validFilter("work", [task("a", { tags: ["work"], done: true })]), null);
   assert.equal(C.validFilter(null, [tagged]), null);
+  assert.equal(C.validFilter(C.NO_TAG, [tagged, plain]), C.NO_TAG);
+  assert.equal(C.validFilter(C.NO_TAG, [tagged, task("b", { done: true })]), null);
+  assert.equal(C.validFilter(C.NO_TAG, [plain]), null);
 });
 
 test("C09 normalize fills defaults, lowercases tags and drops entries without id", () => {
@@ -181,4 +200,73 @@ test("C47 bottomOrder places below the last open task of the quadrant", () => {
   const list = [task("a", { order: 5 }), task("b", { order: 9 }), task("c", { order: 50, done: true }), task("d", { order: 70, urgent: true })];
   assert.equal(C.bottomOrder(list, "q4", T0), 9 + C.RANK_STEP);
   assert.equal(C.bottomOrder([], "q4", T0), T0);
+});
+
+test("C22 reviewGroups groups the last 14 local calendar days, newest first", () => {
+  const now = new Date(2026, 5, 17, 10, 0);
+  const at = (d, h, m = 0) => new Date(2026, 5, d, h, m).toISOString();
+  const list = [
+    task("today-early", { done: true, doneAt: at(17, 8) }),
+    task("today-late", { done: true, doneAt: at(17, 9) }),
+    task("yesterday-late", { done: true, doneAt: at(16, 23, 30) }),
+    task("thirteen-days-ago", { done: true, doneAt: at(4, 12) }),
+    task("fourteen-days-ago", { done: true, doneAt: at(3, 12) }),
+    task("deleted", { done: true, deleted: true, doneAt: at(17, 7) }),
+    task("open")
+  ];
+  const { groups, total } = C.reviewGroups(list, now);
+  assert.equal(groups.length, 14);
+  assert.deepEqual(groups[0].items.map(t => t.id), ["today-late", "today-early"]);
+  assert.deepEqual(groups[1].items.map(t => t.id), ["yesterday-late"]);
+  assert.deepEqual(groups[13].items.map(t => t.id), ["thirteen-days-ago"]);
+  assert.equal(total, 4);
+});
+
+test("C23 backupHint nudges only when tasks exist and the last backup is missing or old", () => {
+  const list = [task("a")];
+  assert.equal(C.backupHint([], null, T0), "Saved in this browser");
+  assert.equal(C.backupHint([task("x", { deleted: true })], null, T0), "Saved in this browser");
+  assert.equal(C.backupHint(list, null, T0), "Saved in this browser · no backup yet");
+  assert.equal(C.backupHint(list, iso(T0 - 6 * C.DAY), T0), "Saved in this browser");
+  assert.equal(C.backupHint(list, iso(T0 - 8 * C.DAY), T0), "Saved in this browser · last backup 8 days ago");
+});
+
+test("C32 clearHistory removes done and deleted tasks and keeps open tasks", () => {
+  const list = [task("open"), task("done", { done: true, doneAt: iso(T0) }), task("gone", { deleted: true })];
+  const out = C.clearHistory(list, T0 + 1000);
+  assert.equal(ids(out.filter(t => t.id !== C.CLEARED_ID)), "open");
+  assert.equal(C.historyCount(list), 2);
+  assert.equal(C.historyCount(out), 0);
+});
+
+test("C33 a cleared task does not come back from the other side of a merge, but a newer one does", () => {
+  const stale = [task("done", { done: true, doneAt: iso(T0), updatedAt: iso(T0) }), task("open", { updatedAt: iso(T0) })];
+  const cleared = C.clearHistory(stale, T0 + 5000);
+  assert.equal(ids(C.merge(cleared, stale)), ["history-cleared", "open"].join(","));
+  assert.equal(ids(C.merge(stale, cleared)), ["history-cleared", "open"].join(","));
+  const later = task("later", { done: true, doneAt: iso(T0 + 9000), updatedAt: iso(T0 + 9000) });
+  assert.ok(C.merge(cleared, [later]).some(t => t.id === "later"));
+});
+
+test("C34 clearing twice moves the marker forward so tasks finished in between are cleared too", () => {
+  const first = C.clearHistory([task("a")], T0);
+  const withDone = [...first, task("b", { done: true, updatedAt: iso(T0 + 1000) })];
+  const second = C.clearHistory(withDone, T0 + 2000);
+  assert.equal(second.filter(t => t.id === C.CLEARED_ID).length, 1);
+  assert.equal(ids(second), ["a", "history-cleared"].join(","));
+});
+
+test("C35 the clear marker is kept by merge, never counts as a task and never shows as a tag or in the archive", () => {
+  const marker = C.clearHistory([], T0 - 400 * C.DAY);
+  assert.ok(C.merge(marker, []).some(t => t.id === C.CLEARED_ID));
+  assert.equal(C.historyCount(marker), 0);
+  assert.deepEqual(C.tagChips(marker), { tags: [], hasNoTag: false });
+  assert.deepEqual(C.archive(marker), []);
+  assert.deepEqual(C.visibleIn(marker, "q4", null), []);
+});
+
+test("C48 a task finished on a device whose clock lags behind the clearing is cleared too (known limit)", () => {
+  const cleared = C.clearHistory([], T0);
+  const lagging = task("lag", { done: true, doneAt: iso(T0 - 60e3), updatedAt: iso(T0 - 60e3) });
+  assert.ok(!C.merge(cleared, [lagging]).some(t => t.id === "lag"));
 });

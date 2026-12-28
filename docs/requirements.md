@@ -56,22 +56,30 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
 | SR-FLT-01 | The tag chips shall be built from the tags of open tasks only; done and deleted tasks shall not contribute. | 03 | T: C04 |
-| SR-FLT-03 | The filter *All* shall show every open task, and a tag filter the open tasks with that tag. | 03 | T: C05, C43, B07 |
+| SR-FLT-02 | The chip row shall offer a "no tag" chip only while open tasks with tags and open tasks without tags both exist. | 03 | T: C03 |
+| SR-FLT-03 | The filter *All* shall show every open task, a tag filter the open tasks with that tag, and *no tag* the open tasks without any tag. | 03 | T: C05, C43, B07, B36 |
+| SR-FLT-04 | A user tag that is called "no tag" shall not be confused with the "no tag" filter. | 03 | T: C06 |
 | SR-FLT-05 | When no open task matches the active filter any more, the filter shall fall back to *All*. | 03 | T: C08, B26 |
-| SR-FLT-06 | While a tag filter is active, a new task shall have that tag preselected. | 03, 01 | T: B07 |
+| SR-FLT-06 | While a tag filter is active, a new task shall have that tag preselected; with the "no tag" filter nothing shall be preselected. | 03, 01 | T: B07, B36 |
 
 ### 3.3 Done archive (UC-04)
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
 | SR-ARC-01 | The Done archive shall list the finished, not deleted tasks, newest first, and allow restoring a task to the matrix or deleting it. | 04 | T: C44, B08 |
+| SR-ARC-02 | The Review shall group the finished tasks of the last 14 local calendar days (today included), newest first, and exclude deleted and open tasks. | 04 | T: C22, B31 |
+| SR-ARC-03 | The menu shall offer *Clear history*, disabled while there is nothing to clear. It shall first show a warning with Yes and No; either answer shall close the warning and the menu. Only Yes clears. | 04 | T: B32 |
+| SR-ARC-04 | Clearing shall remove all done and deleted tasks, so the archive is empty and the Review is reset. Open tasks and hidden entries shall not be affected. | 04 | T: C32, C35, B32 |
+| SR-ARC-05 | Cleared tasks shall not return when the list is merged with the file or another device (the clearing is stored as a hidden marker that every merge honours, IF-05). Tasks finished after the clearing shall be kept, and a second clearing shall also remove what was finished in between. Known limit: a task finished on a device whose clock lags behind the moment of clearing is cleared too. | 04, 07 | T: C33, C34, C35, C48, B33 |
 
 ### 3.4 Browser-only use, export and import (UC-05)
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
 | SR-LOC-01 | Without a connected file the app shall work completely, keeping the tasks in the browser, and say so in the status line. | 05 | T: B09 |
-| SR-LOC-03 | *Download copy* shall export the current list as a `todos.json` task document. | 05 | T: B10 |
+| SR-LOC-02 | Without a connected file, the status line shall remind the user of a backup only if the list contains tasks that are not deleted and the last backup is missing or at least 7 days old. | 05 | T: C23, B37 |
+| SR-LOC-03 | *Download copy* shall export the current list as a `todos.json` task document and remember the date of this backup. | 05 | T: B10, B37 |
+| SR-LOC-04 | *Replace from JSON* shall be offered only without a connected file, ask for confirmation, replace the whole list and offer Undo. | 05 | T: B34, B35 |
 | SR-LOC-05 | A file that is not valid JSON or not in Eisenhower format shall be refused by *Read JSON* and by every load from the connected file, and shall never be overwritten. | 05, 13 | T: C18, B11, B15 |
 | SR-LOC-07 | *Read JSON* shall merge the tasks of a file into the current list; per task the newer version shall win. | 05 | T: B11 |
 
@@ -143,8 +151,10 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 |---|---|---|
 | C01 | qOf derives the quadrant from urgent + important | SR-TSK-01 |
 | C02 | esc escapes all HTML special characters | SR-TSK-09 |
+| C03 | tagChips offers 'no tag' only when open tasks with and without tags exist | SR-FLT-02 |
 | C04 | tagChips ignores done and deleted tasks | SR-FLT-01 |
-| C05 | matchesFilter handles all and a tag | SR-FLT-03 |
+| C05 | matchesFilter handles all, a tag and 'no tag' | SR-FLT-03 |
+| C06 | a user tag called 'no tag' never equals the 'no tag' filter | SR-FLT-04 |
 | C08 | validFilter falls back to all when nothing matches anymore | SR-FLT-05 |
 | C09 | normalize fills defaults, lowercases tags and drops entries without id | SR-TSK-03, SR-SYN-05 |
 | C10 | normalize returns an empty list for documents without tasks | SR-SYN-05 |
@@ -156,16 +166,23 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | C16 | sameTasks ignores order | SR-SYN-08 |
 | C17 | parseDoc accepts empty text and valid documents | SR-SYN-04 |
 | C18 | parseDoc refuses broken or foreign files so they are never overwritten | SR-LOC-05 |
+| C22 | reviewGroups groups the last 14 local calendar days, newest first | SR-ARC-02 |
+| C23 | backupHint nudges only when tasks exist and the last backup is missing or old | SR-LOC-02 |
 | C28 | placeAt puts a task at the top, between two others, at the bottom or into an empty quadrant | SR-TSK-10, SR-TSK-11 |
 | C29 | placeAt changes only the moved task while there is room | SR-TSK-11 |
 | C30 | placeAt renumbers the quadrant when no room is left between two tasks | SR-TSK-11 |
 | C31 | repeated inserts into the same gap keep the order, also across renumbering | SR-TSK-10, SR-TSK-11 |
+| C32 | clearHistory removes done and deleted tasks and keeps open tasks | SR-ARC-04 |
+| C33 | a cleared task does not come back from the other side of a merge, but a newer one does | SR-ARC-05 |
+| C34 | clearing twice moves the marker forward so tasks finished in between are cleared too | SR-ARC-05 |
+| C35 | the clear marker is kept by merge, never counts as a task and never shows as a tag or in the archive | SR-ARC-04, SR-ARC-05 |
 | C42 | merge picks the same winner for equal timestamps whatever the argument order | SR-SYN-01 |
 | C43 | visibleIn shows the open tasks of one quadrant that match the filter, ranked by order | SR-TSK-01, SR-TSK-12, SR-FLT-03 |
 | C44 | archive lists finished, not deleted tasks, newest first | SR-ARC-01 |
 | C45 | docText writes a pretty-printed document sorted by createdAt that reads back unchanged | SR-SYN-14 |
 | C46 | applyOrders gives every task whose order changes a newer updatedAt and leaves the others untouched | SR-TSK-11 |
 | C47 | bottomOrder places below the last open task of the quadrant | SR-TSK-12 |
+| C48 | a task finished on a device whose clock lags behind the clearing is cleared too (known limit) | SR-ARC-05 |
 
 `tests/static.test.js` and `tests/trace.test.js`:
 
@@ -226,6 +243,13 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | B28 | dragging a card between two cards of another quadrant places it there | SR-TSK-08 |
 | B29 | dropping a card on its own slot changes nothing | SR-TSK-10 |
 | B30 | a long list scrolls while a card is held near its bottom edge | SR-TSK-10 |
+| B31 | the review shows the tasks finished in the last 14 days, grouped by day | SR-ARC-02 |
+| B32 | clear history asks first; No keeps everything, Yes empties archive and review and keeps open tasks | SR-ARC-03, SR-ARC-04 |
+| B33 | cleared tasks do not come back from the connected file | SR-ARC-05 |
+| B34 | replace from JSON asks, replaces the whole list and Undo brings the old list back | SR-LOC-04 |
+| B35 | replace from JSON is not offered while a file is connected | SR-LOC-04 |
+| B36 | the no tag chip shows the tasks without a tag and preselects nothing for a new task | SR-FLT-03, SR-FLT-06 |
+| B37 | without a file the status line reminds of a backup until Download copy is used | SR-LOC-02, SR-LOC-03 |
 
 ## 6. Manual checks
 
@@ -282,14 +306,6 @@ Reserved for the next feature branches (see `BACKLOG.md`); not yet verified.
 
 | ID | Planned in |
 |---|---|
-| SR-FLT-02 | feature/archive-review |
-| SR-FLT-04 | feature/archive-review |
-| SR-ARC-02 | feature/archive-review |
-| SR-ARC-03 | feature/archive-review |
-| SR-ARC-04 | feature/archive-review |
-| SR-ARC-05 | feature/archive-review |
-| SR-LOC-02 | feature/archive-review |
-| SR-LOC-04 | feature/archive-review |
 | SR-LAY-01 | feature/split-handle |
 | SR-LAY-02 | feature/split-handle |
 | SR-LAY-03 | feature/split-handle |

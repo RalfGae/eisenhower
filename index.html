@@ -58,7 +58,12 @@
 <dialog id="archiveDlg">
   <div class="sheet">
     <h3>Done</h3>
-    <div class="alist" id="alist"></div>
+    <div class="seg" role="tablist">
+      <button id="tabReview" role="tab" aria-selected="true">Review</button>
+      <button id="tabAll" role="tab" aria-selected="false">All done</button>
+    </div>
+    <div class="alist" id="review"></div>
+    <div class="alist" id="alist" hidden></div>
     <div class="row"><button class="btn" id="archiveClose">Close</button></div>
   </div>
 </dialog>
@@ -76,9 +81,24 @@
       <button class="btn" id="exportBtn">Download copy</button>
       <button class="btn" id="importBtn">Read JSON</button>
     </div>
+    <div class="row">
+      <button class="btn" id="replaceBtn">Replace from JSON</button>
+      <button class="btn danger" id="clearBtn">Clear history</button>
+    </div>
     <input type="file" id="importInput" accept=".json,application/json" hidden>
+    <input type="file" id="replaceInput" accept=".json,application/json" hidden>
     <p class="note" id="versionInfo"></p>
     <div class="row"><button class="btn" id="menuClose">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="confirmDlg">
+  <div class="sheet">
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="btn" id="confirmNo">No</button>
+      <button class="btn primary" id="confirmYes">Yes</button>
+    </div>
   </div>
 </dialog>
 
