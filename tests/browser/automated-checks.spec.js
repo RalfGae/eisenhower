@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { doc, task, open, quad, cardIn, addTask, connectFile } = require("./helpers");
+const { HIDDEN, doc, task, open, quad, cardIn, addTask, connectFile, fileTasks } = require("./helpers");
 const { APP_VERSION } = require("../../core.js");
 
 test("B20 after a restart the remembered file needs Allow and then syncs again", async ({ page }) => {
@@ -67,7 +67,7 @@ test("B22 two devices connected to the same file see each other's changes", asyn
     await expect(page.locator("#status")).toContainText(/todos\.json · (saved|up to date)/);
     return { ctx, page };
   };
-  const titles = () => JSON.parse(fs.readFileSync(file, "utf8")).tasks.map(t => t.title).sort();
+  const titles = () => JSON.parse(fs.readFileSync(file, "utf8")).tasks.filter(t => !HIDDEN.includes(t.id)).map(t => t.title).sort();
   const pc = await device(devices["Desktop Chrome"]);
   await addTask(pc.page, "q1", { title: "From PC" });
   await expect.poll(titles, { timeout: 5000 }).toEqual(["From PC"]);
@@ -149,7 +149,7 @@ test("B25 a change made while the file cannot be written is kept and written lat
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("eisenhower-cache")).dirty)).toBe(true);
   await page.evaluate(() => { window.__file.fail = false; document.dispatchEvent(new Event("visibilitychange")); });
   await expect(page.locator("#status")).toContainText("saved", { timeout: 5000 });
-  expect(JSON.parse(await page.evaluate(() => window.__file.text)).tasks.map(t => t.title)).toEqual(["Not lost"]);
+  expect((await fileTasks(page)).map(t => t.title)).toEqual(["Not lost"]);
 });
 
 test("B26 finishing the last task with the active tag returns the filter to All", async ({ page }) => {

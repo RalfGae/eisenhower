@@ -257,7 +257,7 @@ $("#menuBtn").onclick = () => {
   $("#reloadBtn").hidden = mode !== "file";
   $("#replaceBtn").hidden = mode === "file";
   $("#clearBtn").disabled = historyCount(state.tasks) === 0;
-  $("#versionInfo").textContent = `Version ${APP_VERSION} · ${BUILD.startsWith("__") ? "local" : BUILD}`;
+  $("#versionInfo").textContent = versionText();
   $("#menuDlg").showModal();
 };
 $("#menuClose").onclick = () => $("#menuDlg").close();
@@ -310,6 +310,26 @@ $("#importInput").onchange = async e => {
   }catch(err){ setStatus("Read failed: " + err.message.replace(/^Stored file/, "file"), true); }
   e.target.value = ""; $("#menuDlg").close();
 };
+
+/* ---------- Help and "What's new" ---------- */
+const versionText = () => `Version ${APP_VERSION} · ${BUILD.startsWith("__") ? "local" : BUILD}`;
+$("#helpBtn").onclick = () => { $("#helpVersion").textContent = versionText(); $("#helpDlg").showModal(); };
+// Shown once a sync has finished (or at start without a file), so an acknowledgement from another device is
+// known first, and never on top of another dialog.
+let syncReady = false, newsChecked = false;
+function ready(){ syncReady = true; maybeShowWhatsNew(); }
+function maybeShowWhatsNew(){
+  if(!syncReady || newsChecked || document.querySelector("dialog[open]")) return;
+  newsChecked = true;
+  const r = whatsNew(state.tasks);
+  if(r.record){ state.tasks = withSeenVersion(state.tasks, APP_VERSION, Date.now(), { silent: true }); schedule(); }
+  if(!r.show) return;
+  $("#newsList").innerHTML = r.notes.map(n => `<h4>${esc(n.version)}</h4><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("");
+  $("#newsDlg").showModal();
+}
+// Every way of closing (OK, Esc, click outside) counts as seen.
+$("#newsDlg").addEventListener("close", () => { state.tasks = withSeenVersion(state.tasks, APP_VERSION); schedule(); });
+for(const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => setTimeout(maybeShowWhatsNew));
 
 /* ---------- Toast ---------- */
 let toastTimer;
@@ -460,18 +480,18 @@ document.addEventListener("visibilitychange", () => {
 });
 (async function init(){
   loadCache(); render();
-  if(!FS_OPEN){ setStatus(localStatus()); return; }
+  if(!FS_OPEN){ setStatus(localStatus()); ready(); return; }
   let h = null; try{ h = await kv("get", KEYS.handle); }catch(e){}
-  if(!h){ setStatus(localStatus()); return; }
+  if(!h){ setStatus(localStatus()); ready(); return; }
   fileHandle = h;
   const p = await h.queryPermission({ mode: "readwrite" });
-  if(p === "granted"){ mode = "file"; await pull(); return; }
+  if(p === "granted"){ mode = "file"; await pull(); ready(); return; }
   setStatus(fileLabel() + " · access needed");
   $("#connectText").textContent = `Allow access to ${h.name}`;
   $("#connect").hidden = false;
   $("#connectBtn").onclick = async () => {
     if(await h.requestPermission({ mode: "readwrite" }) === "granted"){
-      mode = "file"; $("#connect").hidden = true; await pull();
+      mode = "file"; $("#connect").hidden = true; await pull(); ready();
     }
   };
 })();

@@ -1,7 +1,7 @@
 "use strict";
 // Browser tests (B) for tasks, filter and archive. Each title starts with its ID from docs/requirements.md §5.
 const { test, expect } = require("@playwright/test");
-const { open, quad, cardIn, addTask, dragTo } = require("./helpers");
+const { HIDDEN, open, quad, cardIn, addTask, dragTo } = require("./helpers");
 
 test("B01 add a task with title, notes and tags; a task without title is not saved", async ({ page }) => {
   await open(page);
@@ -48,7 +48,7 @@ test("B04 deleting in the editor marks the task deleted and Undo restores it", a
   await cardIn(page, "q4", "Old idea").locator(".t").click();
   await page.click("#fDelete");
   await expect(quad(page, "q4").locator(".card")).toHaveCount(0);
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("eisenhower-cache")).tasks);
+  const stored = (await page.evaluate(() => JSON.parse(localStorage.getItem("eisenhower-cache")).tasks)).filter(t => !HIDDEN.includes(t.id));
   expect(stored).toHaveLength(1);
   expect(stored[0].deleted).toBe(true);
   await page.click("#toastBtn");
