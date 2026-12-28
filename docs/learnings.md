@@ -109,3 +109,10 @@ Cause:          In Playwright, `context.setOffline()` and `context.route()` do n
 Handoff:        Requirement → test
 Countermeasure: Level 2 – B23 starts its own server, stops it and proves the network is gone (an uncached file cannot be loaded) before it checks the app. Found only because of the rule "see every new test fail once" (L-007) – evidence that the rule pays off.
 Status:         absorbed
+
+## L-014 – 2026-12-28 – "Own slot changes nothing" passed with the guard removed
+What:           B29 still passed after the guard that ignores a drop on the card's own slot was deleted.
+Cause:          The test cards had evenly spaced `order` values; re-placing a card between evenly spaced neighbours yields its old value again, so the missing guard changed nothing.
+Handoff:        Requirement → test
+Countermeasure: Level 2 – B29 first creates uneven gaps, so a needless re-placement changes the stored order. Seen failing without the guard. Same lesson as L-007: test data must be able to reveal the fault.
+Status:         absorbed

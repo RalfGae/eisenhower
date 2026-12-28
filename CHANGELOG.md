@@ -4,6 +4,7 @@ One entry per merged PR: what changed, why, how it was checked. Kept short.
 
 ## 0.2.0 - unreleased
 
+- **#5 Ranking** – drag a card to any slot, in its own or another quadrant; a line marks the slot; long lists scroll at the edge; renumbering stamps every moved task so the order syncs. New, edited-across and restored tasks go to the bottom. Why: backlog. Check: C28 … C31, C46, C47, B27 … B30, each seen failing against broken code (L-014).
 - **#4 Backlog** – OpenSSF Scorecard noted as a research item. Why: decide later. Check: docs only.
 - **#3 Automate former manual checks** – B20 … B26: restart + Allow, long press, two devices on one file, offline start, contrast, save after failure, filter fallback. Manual checks 10 → 5. *Delegate* colour darkened (contrast 3.65 → 5.3:1, L-012). Why: fewer manual steps per release. Check: CI green; each new test seen failing against broken code (found L-013).
 - **#2 Foundation** – `core.js` / `app.js` split, English UI, strict CSP, C/S/B tests with traceability, CI publishing only `main`, docs. Merge ties resolved the same on every device; tombstones kept; file written only on change; Node 22 enforced; JSON task files kept out of git. Why: guardrails before features. Check: CI green; manual on PC (Edge): file connect and save (L-007 … L-011).

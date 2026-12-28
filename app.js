@@ -189,11 +189,11 @@ $("#editForm").addEventListener("submit", e => {
   const data = { title, notes: $("#fNotes").value, tags: normTags($("#fTags").value.split(",")),
     urgent: Q[pickQ].urgent, important: Q[pickQ].important };
   if(editing){
-    if(qOf(editing) !== pickQ) data.order = Date.now();
+    if(qOf(editing) !== pickQ) data.order = bottomOrder(state.tasks, pickQ);
     update(editing.id, data);
   } else {
     const t = now();
-    state.tasks.push({ id: uid(), ...data, done: false, doneAt: null, deleted: false, order: Date.now(), createdAt: t, updatedAt: t });
+    state.tasks.push({ id: uid(), ...data, done: false, doneAt: null, deleted: false, order: bottomOrder(state.tasks, pickQ), createdAt: t, updatedAt: t });
     schedule(); render();
   }
   $("#editDlg").close();
@@ -214,7 +214,8 @@ $("#tags").addEventListener("click", e => {
 $("#archiveBtn").onclick = () => { renderArchive(); $("#archiveDlg").showModal(); };
 $("#archiveClose").onclick = () => $("#archiveDlg").close();
 $("#alist").addEventListener("click", e => {
-  const r = e.target.closest("[data-restore]"); if(r) return update(r.dataset.restore, { done: false, doneAt: null, order: Date.now() });
+  const r = e.target.closest("[data-restore]");
+  if(r){ const t = find(r.dataset.restore); return update(t.id, { done: false, doneAt: null, order: bottomOrder(state.tasks, qOf(t)) }); }
   const p = e.target.closest("[data-purge]"); if(p) return removeTask(p.dataset.purge);
 });
 for(const d of document.querySelectorAll("dialog"))
@@ -283,7 +284,42 @@ document.addEventListener("pointermove", e => {
   drag.ghost.style.top = (drag.y - drag.oy) + "px";
   const hit = document.elementFromPoint(drag.x, drag.y)?.closest("[data-drop]") || null;
   if(hit !== drag.hot){ drag.hot?.classList.remove("drop-hot"); hit?.classList.add("drop-hot"); drag.hot = hit; }
+  showSlot();
 });
+// Slot under the pointer inside the hovered quadrant: the card the dragged one would be placed before (null = end).
+function showSlot(){
+  drag.line?.remove(); drag.line = null; drag.before = undefined;
+  const list = drag.hot?.querySelector(".list"); if(!list) return;
+  const cards = [...list.querySelectorAll(".card")].filter(c => c.dataset.id !== drag.id);
+  const next = cards.find(c => { const r = c.getBoundingClientRect(); return drag.y < r.top + r.height / 2; });
+  drag.before = next ? next.dataset.id : null;
+  drag.lastVisible = cards.length ? cards[cards.length - 1].dataset.id : null;
+  drag.line = document.createElement("div"); drag.line.className = "slot";
+  list.insertBefore(drag.line, next || null);
+}
+// Scrolls a long list while the card is held near its top or bottom edge.
+function autoScroll(){
+  if(!drag?.active) return;
+  const list = drag.hot?.querySelector(".list");
+  if(list){
+    const r = list.getBoundingClientRect(), edge = 32;
+    const dy = drag.y < r.top + edge ? -8 : drag.y > r.bottom - edge ? 8 : 0;
+    if(dy && list.scrollHeight > list.clientHeight){ list.scrollTop += dy; showSlot(); }
+  }
+  drag.raf = requestAnimationFrame(autoScroll);
+}
+function dropAt(id, target, before, lastVisible){
+  const t = find(id); if(!t) return;
+  const full = visibleIn(state.tasks, target, null);
+  const others = full.filter(x => x.id !== id);
+  let index = others.length;
+  if(before) index = others.findIndex(x => x.id === before);
+  else if(lastVisible) index = others.findIndex(x => x.id === lastVisible) + 1;
+  if(qOf(t) === target && full.findIndex(x => x.id === id) === index) return; // own slot: nothing changes
+  const patch = qOf(t) === target ? {} : { [id]: { urgent: Q[target].urgent, important: Q[target].important } };
+  state.tasks = applyOrders(state.tasks, placeAt(others, index, id), patch);
+  schedule(); render();
+}
 document.addEventListener("pointerup", () => {
   if(!drag) return;
   clearTimeout(drag.timer);
@@ -291,10 +327,7 @@ document.addEventListener("pointerup", () => {
   if(d.active){
     const target = d.hot?.dataset.drop;
     if(target === "done") complete(d.id);
-    else if(target && Q[target]){
-      const t = find(d.id);
-      if(t && qOf(t) !== target) update(d.id, { urgent: Q[target].urgent, important: Q[target].important, order: Date.now() });
-    }
+    else if(target && Q[target]) dropAt(d.id, target, d.before, d.lastVisible);
   } else if(Math.hypot(d.x - d.x0, d.y - d.y0) < SLOP) openEditor(d.id);
 });
 document.addEventListener("pointercancel", () => { if(drag){ clearTimeout(drag.timer); endDrag(); } });
@@ -312,9 +345,12 @@ function startDrag(){
   drag.ghost = g; drag.active = true;
   drag.el.classList.add("dragging"); document.body.classList.add("is-dragging");
   navigator.vibrate?.(15);
+  drag.raf = requestAnimationFrame(autoScroll);
 }
 function endDrag(){
   if(drag?.ghost) drag.ghost.remove();
+  if(drag?.raf) cancelAnimationFrame(drag.raf);
+  drag?.line?.remove();
   drag?.el.classList.remove("dragging"); drag?.hot?.classList.remove("drop-hot");
   document.body.classList.remove("is-dragging"); drag = null;
 }

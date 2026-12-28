@@ -45,9 +45,11 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-TSK-05 | Finishing a task shall set `done` and `doneAt`. Finishing shall be possible with the circle on the card, by dropping the card on ✓, and in the editor. | 01, 02 | T: B03, B06; M3 |
 | SR-TSK-06 | Deleting a task shall mark it as deleted (tombstone) and not remove it, so other devices learn about the deletion. | 01 | T: C12, B04 |
 | SR-TSK-07 | After finishing or deleting, the app shall offer Undo for 4 seconds; Undo shall restore the previous state. | 01 | T: B03, B04 |
-| SR-TSK-08 | The user shall be able to move a task to another quadrant by dragging with the mouse or by long press and drag on touch screens. The moved task shall change its `urgent` / `important` flags. | 02 | T: B05, B21; M3 |
+| SR-TSK-08 | The user shall be able to move a task to another quadrant by dragging with the mouse or by long press and drag on touch screens. The moved task shall change its `urgent` / `important` flags and be placed at the slot where it was dropped. | 02 | T: B05, B21, B28; M3 |
+| SR-TSK-10 | The user shall be able to rank tasks inside a quadrant by dragging a card to another slot of its own quadrant. While dragging, a line shall mark the slot, and the list shall scroll when the card is held near its top or bottom edge. Dropping on the card's own slot shall change nothing. | 02 | T: C28, C31, B27, B29, B30; M3 |
+| SR-TSK-11 | The ranking shall be stored in `order`, so it syncs like any other change, also when the whole quadrant is renumbered because no room is left between two values; every task whose `order` changes shall get a new `updatedAt`. | 02, 07 | T: C28, C29, C30, C31, C46, B27 |
 | SR-TSK-09 | All user-entered text (title, notes, tags) shall be escaped before it is rendered as HTML. | 01 | T: C02 |
-| SR-TSK-12 | Within a quadrant, tasks shall be shown in ascending `order`; new tasks and tasks moved to another quadrant shall go to the bottom. | 01, 02 | T: C43, B05 |
+| SR-TSK-12 | Within a quadrant, tasks shall be shown in ascending `order`; new tasks, tasks moved with the editor and tasks restored from the archive shall go to the bottom. | 01, 02 | T: C43, C47, B05 |
 
 ### 3.2 Filter (UC-03)
 
@@ -154,10 +156,16 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | C16 | sameTasks ignores order | SR-SYN-08 |
 | C17 | parseDoc accepts empty text and valid documents | SR-SYN-04 |
 | C18 | parseDoc refuses broken or foreign files so they are never overwritten | SR-LOC-05 |
+| C28 | placeAt puts a task at the top, between two others, at the bottom or into an empty quadrant | SR-TSK-10, SR-TSK-11 |
+| C29 | placeAt changes only the moved task while there is room | SR-TSK-11 |
+| C30 | placeAt renumbers the quadrant when no room is left between two tasks | SR-TSK-11 |
+| C31 | repeated inserts into the same gap keep the order, also across renumbering | SR-TSK-10, SR-TSK-11 |
 | C42 | merge picks the same winner for equal timestamps whatever the argument order | SR-SYN-01 |
 | C43 | visibleIn shows the open tasks of one quadrant that match the filter, ranked by order | SR-TSK-01, SR-TSK-12, SR-FLT-03 |
 | C44 | archive lists finished, not deleted tasks, newest first | SR-ARC-01 |
 | C45 | docText writes a pretty-printed document sorted by createdAt that reads back unchanged | SR-SYN-14 |
+| C46 | applyOrders gives every task whose order changes a newer updatedAt and leaves the others untouched | SR-TSK-11 |
+| C47 | bottomOrder places below the last open task of the quadrant | SR-TSK-12 |
 
 `tests/static.test.js` and `tests/trace.test.js`:
 
@@ -214,6 +222,10 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | B24 | the layout fits a portrait phone and all text is readable in light and dark mode | SR-PWA-06, SR-PWA-07 |
 | B25 | a change made while the file cannot be written is kept and written later | SR-SYN-12, SR-SYN-13 |
 | B26 | finishing the last task with the active tag returns the filter to All | SR-FLT-05 |
+| B27 | dragging a card to another slot of its own quadrant ranks it there and shows the slot while dragging | SR-TSK-10, SR-TSK-11 |
+| B28 | dragging a card between two cards of another quadrant places it there | SR-TSK-08 |
+| B29 | dropping a card on its own slot changes nothing | SR-TSK-10 |
+| B30 | a long list scrolls while a card is held near its bottom edge | SR-TSK-10 |
 
 ## 6. Manual checks
 
@@ -222,7 +234,7 @@ Run on `localhost` (PC, and phone through USB port forwarding), see `README.md`,
 
 | ID | Check | Requirements |
 |---|---|---|
-| M3 | On a real phone: long press and drag a card into another quadrant and onto ✓ | SR-TSK-05, SR-TSK-08 |
+| M3 | On a real phone: long press and drag a card into another quadrant, to another slot of its own quadrant, and onto ✓ | SR-TSK-05, SR-TSK-08, SR-TSK-10 |
 | M6 | File in a folder synced by Syncthing: a change on the PC appears on the phone after reopening, and the other way round | SR-FIL-01, SR-SYN-10, SR-SYN-13 |
 | M10 | Light and dark mode and the phone in portrait look right; the menu shows version and build | SR-PWA-06, SR-REL-03 |
 | M14 | Restart Chrome or Edge with a connected file: *Allow* in the banner brings up the browser's own permission prompt, and accepting it reconnects | SR-FIL-03 |
@@ -270,8 +282,6 @@ Reserved for the next feature branches (see `BACKLOG.md`); not yet verified.
 
 | ID | Planned in |
 |---|---|
-| SR-TSK-10 | feature/ranking |
-| SR-TSK-11 | feature/ranking |
 | SR-FLT-02 | feature/archive-review |
 | SR-FLT-04 | feature/archive-review |
 | SR-ARC-02 | feature/archive-review |

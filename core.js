@@ -88,10 +88,40 @@ function validFilter(filter, tasks){
 const visibleIn = (tasks, q, filter) => tasks
   .filter(t => isOpen(t) && qOf(t) === q && matchesFilter(t, filter))
   .sort((a, b) => a.order - b.order || ts(a.createdAt) - ts(b.createdAt));
+// Ranking inside a quadrant: "order" sorts ascending. A task moved between two others gets the value
+// in the middle; when no room is left, the whole quadrant is renumbered. Returns { taskId: newOrder }.
+const RANK_STEP = 1000;
+function placeAt(others, index, id, nowMs = Date.now()){
+  const i = Math.max(0, Math.min(index, others.length));
+  const a = i > 0 ? others[i - 1].order : null, b = i < others.length ? others[i].order : null;
+  if(a === null && b === null) return { [id]: nowMs };
+  if(a === null) return { [id]: b - RANK_STEP };
+  if(b === null) return { [id]: a + RANK_STEP };
+  if(b - a >= 2) return { [id]: (a + b) / 2 };
+  const base = others[0].order, out = {};
+  [...others.slice(0, i), { id }, ...others.slice(i)].forEach((t, k) => { out[t.id] = base + k * RANK_STEP; });
+  return out;
+}
+// Applies placeAt's result. Every task whose order changes gets a new updatedAt, so a renumbering
+// reaches other devices like any other change.
+function applyOrders(tasks, orders, patch = {}, nowMs = Date.now()){
+  return tasks.map(t => {
+    if(!(t.id in orders)) return t;
+    const next = { ...t, order: orders[t.id], ...(t.id in patch ? patch[t.id] : {}) };
+    return canon(next) === canon(t) ? t : { ...next, updatedAt: nextStamp(t.updatedAt, nowMs) };
+  });
+}
+// Order value for the bottom of a quadrant: new tasks, tasks moved with the editor, restored tasks.
+function bottomOrder(tasks, q, nowMs = Date.now()){
+  const orders = tasks.filter(t => isOpen(t) && qOf(t) === q).map(t => t.order);
+  return orders.length ? Math.max(...orders) + RANK_STEP : nowMs;
+}
+
 const archive = tasks => tasks.filter(t => t.done && !t.deleted).sort((a, b) => ts(b.doneAt) - ts(a.doneAt));
 
 if(typeof module !== "undefined") module.exports = {
   APP_VERSION, DAY, SCHEMA, Q, qOf, esc, ts, normTags,
   normalize, merge, sorted, sameTasks, nextStamp, parseDoc, toDoc, docText,
-  isOpen, matchesFilter, tagChips, validFilter, visibleIn, archive
+  isOpen, matchesFilter, tagChips, validFilter, visibleIn, archive,
+  RANK_STEP, placeAt, applyOrders, bottomOrder
 };
