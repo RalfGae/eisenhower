@@ -9,7 +9,7 @@ const APP_VERSION = "0.2.0";
 const RELEASE_NOTES = {
   "0.2.0": [
     "Drag a card to any slot to rank it, in its own quadrant or between two cards of another one.",
-    "Drag the dot in the middle of the matrix up or down to give one row more room. Double-click or double-tap resets it.",
+    "Drag the dot in the middle of the matrix up or down to give one row more room; on a phone, hold it for half a second first. Double-click or double-tap resets it.",
     "The ✓ archive opens with a Review of what you finished in the last 14 days.",
     "Clear history in the ⋯ menu removes done and deleted tasks for good.",
     "New filter chip \"no tag\" shows the tasks without a tag.",

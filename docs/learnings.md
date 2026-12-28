@@ -123,3 +123,10 @@ Cause:          A default value in an assertion that already satisfies it, and a
 Handoff:        Requirement → test
 Countermeasure: Level 3 – rule for agents: no defaults that satisfy the assertion, tolerances tighter than the fault (guidelines). B41 uses `?? 1`, B38 checks 0.3 ± 0.02; both seen failing against broken code.
 Status:         absorbed
+
+## L-016 – 2026-12-28 – Phone testing over USB cost an hour; the slider kept announcing 10 … 90 %
+What:           1) `edge://inspect` showed the phone "Offline · Pending authentication" because the phone was in *Charge only*; after switching to *File transfer*, port forwarding still gave `ERR_CONNECTION_REFUSED`. `adb reverse tcp:8000 tcp:8000` then reached the PC but gave `ERR_EMPTY_RESPONSE`; a server on port 8010, forwarded to VS Code's port for it, worked. Root cause of the empty response on 8000 not verified (likely two listeners on Windows port 8000: WSL relay and VS Code). 2) After #9 changed the split to 20 … 80 %, `index.html` still declared `aria-valuemin="10"` and `aria-valuemax="90"`; found in the release doc review.
+Cause:          1) The README described only the happy path for a Linux/Windows host, not WSL behind VS Code, and not the USB mode. 2) The limits existed twice (core.js and the markup) and no test compared them.
+Handoff:        1) Code → use (developer setup). 2) Design → code.
+Countermeasure: 1) Level 4 – README: USB mode, adb path, WSL check and the alternative-port workaround; cannot be automated. 2) Level 1 – app.js sets the slider's aria limits from SPLIT_MIN and SPLIT_MAX; the markup no longer repeats them. Level 2 – B38 checks them.
+Status:         absorbed

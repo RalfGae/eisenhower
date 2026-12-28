@@ -2,8 +2,9 @@
 
 One entry per merged PR: what changed, why, how it was checked. Kept short.
 
-## 0.2.0 - unreleased
+## 0.2.0 - 2026-12-28
 
+- **#10 Release 0.2.0 docs** – docs checked against the code: README feature table and phone setup (USB mode, adb, WSL), guidelines test table, interface description, requirements header; slider aria limits now set from the code (were still 10 … 90 %); release notes final; obsolete backlog item removed. Why: release. Check: CI green, B38 seen failing with a wrong limit (L-016).
 - **#9 Quick start, What's new in help, split dot tuned** – ? opens with a 4-step quick start plus 2 hints; *What's new* there shows the notes of every version; split limited to 20 … 80 % so a row never shrinks to its heading; dot 25 % smaller (16.5 px, touch target 28.5 px), long press 0.5 s instead of 1 s. Why: manual checks M10, M11. Check: C24, C25, C49, B38, B39, B46, B47, each seen failing against broken code.
 - **#8 What's new and help** – popup with release notes once per user after an update (synced via hidden entry `version-seen`, shown only after the first sync); help (?) with gestures, version and build; release notes for 0.2.0. Why: backlog. Check: C36 … C41, S13, B42 … B46, each seen failing against broken code.
 - **#7 Split handle** – dot on the matrix centre resizes the rows (10 … 90 %, later 20 … 80 %, #9): mouse drag, long press on touch, double-click/tap resets, arrow keys in 2 % steps; stored in the file as hidden entry `layout`, same on every device. Why: backlog. Check: C24 … C27, S12, B38 … B41, each seen failing against broken code (L-015).

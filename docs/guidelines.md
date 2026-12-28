@@ -132,8 +132,8 @@ separate origin, so test data never mixes with the live app.
 | Where | How | What runs |
 |---|---|---|
 | CI (every PR) | GitHub Actions starts a local web server and runs the tests against it | unit tests (C), static tests (S), browser tests (B) |
-| PC | `python -m http.server 8000`, open `http://localhost:8000` | same automated tests locally, plus manual checks (M) |
-| Phone | USB debugging on, `chrome://inspect` on the PC → Port forwarding `8000 → localhost:8000`, open `http://localhost:8000` on the phone | manual checks (M) on a real touch screen |
+| PC | `npm run serve`, open `http://localhost:8000` | same automated tests locally, plus manual checks (M) |
+| Phone | USB debugging on, port 8000 forwarded with `chrome://inspect` or `adb reverse` (README), open `http://localhost:8000` on the phone | manual checks (M) on a real touch screen |
 
 - **Browser tests (B)** use Playwright with headless Chromium. They drive the real UI: add, edit,
   finish, undo, drag and drop, long press, the split handle, filters, archive, dialogs. They close the

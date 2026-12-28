@@ -2,6 +2,7 @@
 // Browser tests (B) for the split dot that resizes the matrix rows.
 const { test, expect } = require("@playwright/test");
 const { doc, task, open, quad, connectFile, fileTasks } = require("./helpers");
+const { SPLIT_MIN, SPLIT_MAX } = require("../../core.js");
 
 // Share of the rows' height that the upper row has, measured on screen.
 const share = async page => {
@@ -24,6 +25,9 @@ const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("eise
 test("B38 dragging the dot with the mouse resizes the rows within 20 to 80 % and keeps the split after a reload", async ({ page }) => {
   await open(page);
   expect(await share(page)).toBeCloseTo(0.5, 1);
+  // The slider announces the same limits that the code enforces.
+  await expect(page.locator("#split")).toHaveAttribute("aria-valuemin", String(SPLIT_MIN * 100));
+  await expect(page.locator("#split")).toHaveAttribute("aria-valuemax", String(SPLIT_MAX * 100));
   const r = await rows(page);
   // The dot follows the pointer: released at 30 % of the rows' height, the upper row gets 30 %.
   await dragDot(page, r.top + (r.bottom - r.top) * 0.3);

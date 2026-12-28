@@ -1,6 +1,6 @@
 # Eisenhower – software requirements
 
-Version described: **0.2.0 (in development)**. The requirements are derived from the use cases below
+Version described: **0.2.0**. The requirements are derived from the use cases below
 (diagrams: `activity-diagrams.drawio`, `sequence-diagrams.drawio`) and traced to the tests.
 For the data format and browser storage see `interface-description.md`.
 
