@@ -126,3 +126,59 @@ test("C45 docText writes a pretty-printed document sorted by createdAt that read
   assert.ok(txt.endsWith("\n"));
   assert.deepEqual(C.normalize(C.parseDoc(txt)).map(t => t.id), ["a", "b"]);
 });
+
+const ranked = (...orders) => orders.map((order, i) => task("t" + i, { order }));
+// Applies the result of placeAt and returns the resulting id order of the quadrant.
+const after = (others, index, id = "x") => {
+  const o = C.placeAt(others, index, id, 5000);
+  return [...others, task(id)].map(t => ({ id: t.id, order: id === t.id || t.id in o ? o[t.id] : t.order }))
+    .sort((a, b) => a.order - b.order).map(t => t.id).join(",");
+};
+
+test("C28 placeAt puts a task at the top, between two others, at the bottom or into an empty quadrant", () => {
+  const others = ranked(1000, 2000, 3000);
+  assert.equal(after(others, 0), "x,t0,t1,t2");
+  assert.equal(after(others, 1), "t0,x,t1,t2");
+  assert.equal(after(others, 2), "t0,t1,x,t2");
+  assert.equal(after(others, 3), "t0,t1,t2,x");
+  assert.deepEqual(C.placeAt([], 0, "x", 5000), { x: 5000 });
+  assert.equal(after(others, -4), "x,t0,t1,t2");
+  assert.equal(after(others, 99), "t0,t1,t2,x");
+});
+
+test("C29 placeAt changes only the moved task while there is room", () => {
+  assert.deepEqual(Object.keys(C.placeAt(ranked(1000, 2000), 1, "x")), ["x"]);
+});
+
+test("C30 placeAt renumbers the quadrant when no room is left between two tasks", () => {
+  const others = ranked(1000, 1001, 1002);
+  assert.equal(Object.keys(C.placeAt(others, 1, "x")).length, 4);
+  assert.equal(after(others, 1), "t0,x,t1,t2");
+  assert.equal(after(ranked(7, 7, 7), 2), "t0,t1,x,t2");
+});
+
+test("C31 repeated inserts into the same gap keep the order, also across renumbering", () => {
+  let list = ranked(1000, 2000);
+  for(let n = 0; n < 40; n++){
+    const id = "m" + n, o = C.placeAt(list, 1, id);
+    list = [...list, task(id)].map(t => t.id in o ? { ...t, order: o[t.id] } : t).sort((a, b) => a.order - b.order);
+    assert.equal(list[1].id, id, `insert ${n} is not at slot 1`);
+  }
+  assert.deepEqual([list[0].id, list.at(-1).id], ["t0", "t1"]);
+});
+
+test("C46 applyOrders gives every task whose order changes a newer updatedAt and leaves the others untouched", () => {
+  const list = ranked(1000, 1001, 1002);
+  const out = C.applyOrders(list, C.placeAt(list.slice(1), 1, "t0", T0 + 9), { t0: { urgent: true } }, T0 + 9);
+  const byId = Object.fromEntries(out.map(t => [t.id, t]));
+  assert.equal(byId.t0.urgent, true);
+  for(const t of out) if(t.order !== list.find(x => x.id === t.id).order) assert.ok(C.ts(t.updatedAt) > T0, `${t.id} not stamped`);
+  const same = C.applyOrders(list, { t1: 1001 }, {}, T0 + 9);
+  assert.equal(same[1], list[1], "an unchanged task keeps its object and timestamp");
+});
+
+test("C47 bottomOrder places below the last open task of the quadrant", () => {
+  const list = [task("a", { order: 5 }), task("b", { order: 9 }), task("c", { order: 50, done: true }), task("d", { order: 70, urgent: true })];
+  assert.equal(C.bottomOrder(list, "q4", T0), 9 + C.RANK_STEP);
+  assert.equal(C.bottomOrder([], "q4", T0), T0);
+});
