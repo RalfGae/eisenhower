@@ -104,3 +104,8 @@ test("S22 the required Node version is declared, enforced and the same as in CI"
   assert.match(read(".npmrc"), /^engine-strict=true$/m);
   assert.equal(Number(ci.match(/node-version: (\d+)/)[1]), major);
 });
+
+test("S23 JSON files in the repository root are ignored except package files and the template", () => {
+  const lines = read(".gitignore").split(/\r?\n/);
+  for(const l of ["/*.json", "!/package.json", "!/package-lock.json", "!/todos.json"]) assert.ok(lines.includes(l), `.gitignore lacks ${l}`);
+});

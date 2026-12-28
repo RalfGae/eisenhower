@@ -99,14 +99,17 @@ async function connectHandle(h){
   dirty = true; await flush();
 }
 const jsonTypes = [{ description: "JSON", accept: { "application/json": [".json"] } }];
-async function openFile(){
-  try{ const [h] = await showOpenFilePicker({ types: jsonTypes }); await connectHandle(h); }
-  catch(e){ if(e.name !== "AbortError") setStatus(e.message, true); }
+// Only one file picker at a time: a second click while the dialog is open is ignored (L-011).
+let pickerOpen = false;
+async function withPicker(open){
+  if(pickerOpen){ setStatus("The file dialog is already open – finish or cancel it first"); return; }
+  pickerOpen = true;
+  try{ await connectHandle(await open()); }
+  catch(e){ if(e.name !== "AbortError") setStatus("Could not open the file: " + e.message, true); }
+  finally{ pickerOpen = false; }
 }
-async function newFile(){
-  try{ const h = await showSaveFilePicker({ suggestedName: "todos.json", types: jsonTypes }); await connectHandle(h); }
-  catch(e){ if(e.name !== "AbortError") setStatus(e.message, true); }
-}
+const openFile = () => withPicker(async () => (await showOpenFilePicker({ types: jsonTypes }))[0]);
+const newFile = () => withPicker(() => showSaveFilePicker({ suggestedName: "todos.json", types: jsonTypes }));
 
 /* ---------- Changes ---------- */
 const find = id => state.tasks.find(t => t.id === id);

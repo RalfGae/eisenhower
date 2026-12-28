@@ -1,3 +1,9 @@
 node_modules/
 test-results/
 playwright-report/
+
+# Task files in the root are private test data; only the empty template is tracked (L-011)
+/*.json
+!/package.json
+!/package-lock.json
+!/todos.json

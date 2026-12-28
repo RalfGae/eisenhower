@@ -95,3 +95,13 @@ test("B18 the menu shows the version", async ({ page }) => {
   const version = require("../../core.js").APP_VERSION;
   await expect(page.locator("#versionInfo")).toHaveText(`Version ${version} · local`);
 });
+
+test("B19 a second click on Open file while the file dialog is open does not fail", async ({ page }) => {
+  await open(page, { fakeFs: true });
+  await page.evaluate(d => { window.__file.text = d; window.__file.pickerDelay = 800; }, doc([task("a", { title: "From file" })]));
+  for(let i = 0; i < 2; i++){ await page.click("#menuBtn"); await page.click("#openFileBtn"); }
+  await expect(page.locator("#status")).toContainText("already open");
+  await expect(page.locator("#status")).not.toHaveClass(/err/);
+  await expect(page.locator("#status")).toContainText(/todos\.json · (saved|up to date)/);
+  await expect(cardIn(page, "q4", "From file")).toBeVisible();
+});

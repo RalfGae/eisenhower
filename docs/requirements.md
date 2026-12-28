@@ -81,6 +81,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-FIL-02 | File actions shall be offered only where the browser can write files (feature detection, no browser sniffing); otherwise the menu shall say that tasks are kept in the browser. | 13, 05 | T: B17 |
 | SR-FIL-03 | After a restart, if file access is not granted, the app shall show a banner to allow access and shall not touch the file before the user allows it. | 13 | M14 |
 | SR-FIL-04 | *New file* shall be offered only where the browser supports creating files. | 13 | I (app.js: FS_SAVE); M15 |
+| SR-FIL-05 | Only one file dialog shall be open at a time; a second *Open file* or *New file* while one is open shall be ignored with a hint, not an error (L-011). | 13 | T: B19 |
 
 ### 3.6 Synchronisation (UC-07, UC-08)
 
@@ -122,6 +123,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-REL-04 | The app version shall be a `major.minor.patch` string that equals the service worker cache name, the `package.json` version and has an entry in `CHANGELOG.md`. | T: S06 |
 | SR-REL-05 | The `todos.json` template shall be an empty, valid document. | T: S11 |
 | SR-REL-06 | Every workflow job shall run on a pinned runner image, not on a moving `latest` label, so tool versions keep working (L-009). | T: S21 |
+| SR-REL-08 | Task files placed in the repository root shall be ignored by git, so private tasks cannot be committed by accident; only the empty template is tracked (L-011). | T: S23 |
 | SR-REL-07 | The required Node version shall be declared in `package.json`, `.nvmrc` and the workflow, and `npm install` shall refuse an older one (L-010). | T: S22 |
 | SR-MNT-01 | Source code comments and texts shall be in English. | T: S10 |
 | SR-MNT-02 | The shipped app shall need no build step and no libraries; development tools shall be `devDependencies` only and never be deployed. | T: S16 |
@@ -179,6 +181,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | S20 | requirements with a percentage carry a worked example | SR-MNT-05 |
 | S21 | every workflow job runs on a pinned runner image | SR-REL-06 |
 | S22 | the required Node version is declared, enforced and the same as in CI | SR-REL-07 |
+| S23 | JSON files in the repository root are ignored except package files and the template | SR-REL-08 |
 
 `tests/browser/*.spec.js` (run on a desktop and a phone profile):
 
@@ -202,6 +205,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | B16 | the file is not rewritten when nothing changed | SR-SYN-08 |
 | B17 | without file access in the browser the file actions are hidden | SR-FIL-02 |
 | B18 | the menu shows the version | SR-REL-03 |
+| B19 | a second click on Open file while the file dialog is open does not fail | SR-FIL-05 |
 
 ## 6. Manual checks
 

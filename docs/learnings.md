@@ -88,3 +88,10 @@ Cause:          The required version was only implicit in the CI file.
 Handoff:        Code → use (developer setup)
 Countermeasure: Level 1 – `engines` + `.npmrc engine-strict=true`: `npm install` refuses an old Node with a clear message. `.nvmrc` for `nvm install`. Level 2 – S22 keeps package.json, .nvmrc and CI on the same version (SR-REL-07).
 Status:         absorbed
+
+## L-011 – 2026-12-28 – Manual test: "File picker already active", test file inside the repo
+What:           During the first manual check, clicking *Open file* a second time showed the raw browser error "Failed to execute 'showOpenFilePicker' on 'Window': File picker already active." The test task file lay untracked in the repository folder, one `git add .` away from being committed.
+Cause:          The app did not guard against a second picker call while the first dialog was still open, and showed browser errors unfiltered. Nothing kept task files out of git.
+Handoff:        Code → use (manual check); developer setup
+Countermeasure: Level 2 – SR-FIL-05 / B19: a second click is ignored with a hint (the fake file system now rejects concurrent pickers like Chrome). Level 1 – `.gitignore` ignores every JSON file in the root except package files and the template; S23 guards the rule (SR-REL-08).
+Status:         absorbed
