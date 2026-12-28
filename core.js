@@ -4,6 +4,8 @@
 // Raise on every release together with CACHE in sw.js and a CHANGELOG.md entry (checked by tests/static.test.js).
 const APP_VERSION = "0.2.0";
 const DAY = 864e5;
+const REVIEW_DAYS = 14;
+const BACKUP_REMINDER_DAYS = 7;
 const SCHEMA = "eisenhower-todos";
 
 const Q = {
@@ -43,14 +45,34 @@ function newer(a, b){
 }
 
 // Per task id the newer version wins. Deleted tasks stay as tombstones, so other devices learn about
-// the deletion; there is no automatic purge.
+// the deletion; there is no automatic purge, only Clear history.
 function merge(a, b){
   const m = new Map();
   for(const t of [...a, ...b]){
     const e = m.get(t.id);
     m.set(t.id, e ? newer(e, t) : t);
   }
-  return [...m.values()];
+  return applyCleared([...m.values()]);
+}
+
+// "Clear history" is stored as a hidden, deleted entry whose updatedAt is the moment of clearing. Every merge
+// drops done and deleted tasks last changed at or before that moment, so cleared tasks do not come back from
+// another device. Older app versions see a deleted task and ignore it.
+const CLEARED_ID = "history-cleared";
+const isMeta = t => t.id === CLEARED_ID;
+function applyCleared(tasks){
+  const m = tasks.find(t => t.id === CLEARED_ID);
+  if(!m) return tasks;
+  const cutoff = ts(m.updatedAt);
+  return tasks.filter(t => isMeta(t) || !((t.done || t.deleted) && ts(t.updatedAt) <= cutoff));
+}
+const historyCount = tasks => tasks.filter(t => !isMeta(t) && (t.done || t.deleted)).length;
+function clearHistory(tasks, nowMs = Date.now()){
+  const e = tasks.find(t => t.id === CLEARED_ID);
+  const at = e ? nextStamp(e.updatedAt, nowMs) : new Date(nowMs).toISOString();
+  const marker = { id: CLEARED_ID, title: "history cleared", notes: "", tags: [], urgent: false, important: false,
+    done: false, doneAt: null, deleted: true, order: 0, createdAt: e ? e.createdAt : at, updatedAt: at };
+  return applyCleared([...tasks.filter(t => t !== e), marker]);
 }
 
 const sorted = list => [...list].sort((x, y) => ts(x.createdAt) - ts(y.createdAt) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
@@ -74,15 +96,21 @@ function toDoc(tasks, nowMs = Date.now()){
 }
 const docText = (tasks, nowMs) => JSON.stringify(toDoc(tasks, nowMs), null, 2) + "\n";
 
-// Tag filter: null = all, or a tag string.
+// Tag filter: null = all, a tag string, or NO_TAG (an object, so it can never equal a user's tag).
+const NO_TAG = Object.freeze({ none: true });
 const isOpen = t => !t.deleted && !t.done;
-const matchesFilter = (t, filter) => !filter || t.tags.includes(filter);
+const matchesFilter = (t, filter) => !filter || (filter === NO_TAG ? !t.tags.length : t.tags.includes(filter));
+// "no tag" is only offered while open tasks with and without tags exist side by side.
 function tagChips(tasks){
-  return { tags: [...new Set(tasks.filter(isOpen).flatMap(t => t.tags))].sort() };
+  const open = tasks.filter(isOpen);
+  const tags = [...new Set(open.flatMap(t => t.tags))].sort();
+  return { tags, hasNoTag: tags.length > 0 && open.some(t => !t.tags.length) };
 }
 // A filter whose last matching open task is gone falls back to "all", or the matrix stays empty.
 function validFilter(filter, tasks){
-  return filter && tagChips(tasks).tags.includes(filter) ? filter : null;
+  const { tags, hasNoTag } = tagChips(tasks);
+  if(filter === NO_TAG) return hasNoTag ? filter : null;
+  return filter && tags.includes(filter) ? filter : null;
 }
 
 const visibleIn = (tasks, q, filter) => tasks
@@ -117,11 +145,28 @@ function bottomOrder(tasks, q, nowMs = Date.now()){
   return orders.length ? Math.max(...orders) + RANK_STEP : nowMs;
 }
 
+// The last REVIEW_DAYS local calendar days including today; offset 0 = today, 1 = yesterday.
+function reviewGroups(tasks, now = new Date()){
+  const days = [...Array(REVIEW_DAYS)].map((_, i) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i); return d; });
+  const done = tasks.filter(t => t.done && !t.deleted && t.doneAt);
+  const groups = days.map((date, offset) => ({ date, offset,
+    items: done.filter(t => new Date(t.doneAt).toDateString() === date.toDateString()).sort((a, b) => ts(b.doneAt) - ts(a.doneAt)) }));
+  return { groups, total: groups.reduce((n, g) => n + g.items.length, 0) };
+}
+
+// Without a connected file the browser holds the only copy, so nudge for a backup.
+function backupHint(tasks, lastBackupIso, nowMs = Date.now()){
+  const last = ts(lastBackupIso), days = Math.floor((nowMs - last) / DAY);
+  if(!tasks.some(t => !t.deleted) || (last && days < BACKUP_REMINDER_DAYS)) return "Saved in this browser";
+  return "Saved in this browser · " + (last ? `last backup ${days} days ago` : "no backup yet");
+}
+
 const archive = tasks => tasks.filter(t => t.done && !t.deleted).sort((a, b) => ts(b.doneAt) - ts(a.doneAt));
 
 if(typeof module !== "undefined") module.exports = {
-  APP_VERSION, DAY, SCHEMA, Q, qOf, esc, ts, normTags,
+  APP_VERSION, DAY, REVIEW_DAYS, BACKUP_REMINDER_DAYS, SCHEMA, Q, qOf, esc, ts, normTags,
   normalize, merge, sorted, sameTasks, nextStamp, parseDoc, toDoc, docText,
   isOpen, matchesFilter, tagChips, validFilter, visibleIn, archive,
-  RANK_STEP, placeAt, applyOrders, bottomOrder
+  RANK_STEP, placeAt, applyOrders, bottomOrder,
+  NO_TAG, CLEARED_ID, isMeta, applyCleared, historyCount, clearHistory, reviewGroups, backupHint
 };

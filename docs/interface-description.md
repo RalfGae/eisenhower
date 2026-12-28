@@ -38,12 +38,14 @@ A document without `tasks` array, or text that is not JSON, is refused and never
 - New tasks need a unique `id`.
 - Delete by setting `"deleted": true`, never by removing the entry; a removed entry comes back from any device that still has it.
 - Keep the file valid JSON at all times; write to a temporary file and rename if the tool allows it.
+- Keep hidden entries (IF-05) unchanged; skip them like any deleted task.
 
 ## IF-03 Browser storage
 
 | Store | Key | Content |
 |---|---|---|
 | `localStorage` | `eisenhower-cache` | Copy of the task list plus a `dirty` flag (SR-SYN-12) |
+| `localStorage` | `eisenhower-last-backup` | Time of the last *Download copy* (SR-LOC-02, SR-LOC-03) |
 | IndexedDB | database `eisenhower`, store `kv`, key `handle` | Handle of the connected file (SR-FIL-01) |
 | Cache Storage | `eisenhower-<version>` | App files for the offline start (SR-PWA-02, SR-PWA-04) |
 
@@ -52,3 +54,12 @@ Task data is never sent over the network (SR-SEC-02).
 ## IF-04 Build stamp
 
 `app.js` contains `const BUILD = "__BUILD__";`. The deploy job replaces it with the first 8 characters of the commit id; the menu shows it next to the version (SR-REL-03). Locally the menu shows "local".
+
+## IF-05 Hidden entries
+
+Some settings live in `tasks` as entries with `"deleted": true`, so they sync like a task and older app versions
+ignore them. They never show as a task, tag or archive item.
+
+| `id` | Meaning |
+|---|---|
+| `history-cleared` | Moment of the last *Clear history* in `updatedAt`; every merge drops done and deleted tasks changed at or before it (SR-ARC-05). |
