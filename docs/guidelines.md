@@ -211,6 +211,8 @@ Why:   the requirement or backlog item (IDs)
 Check: what was verified (C/S/B tests, M checks) and what is still open
 ```
 
+No tool footers or advertising lines ("Generated with …") in PR descriptions.
+
 ### Rules for agents
 
 - Read `docs/learnings.md` before starting work.
