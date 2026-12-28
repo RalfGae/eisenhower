@@ -46,6 +46,12 @@ header{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
   grid-template-columns:18px 1fr 1fr; grid-template-rows:18px 1fr 1fr;
   gap:6px;padding:0 8px 8px 4px;
 }
+/* The split dot shares the Drop quadrant's grid cell and sits on its top left corner, i.e. the matrix centre. */
+.quad[data-drop="q4"]{grid-column:3;grid-row:3}
+#split{grid-column:3;grid-row:3;align-self:start;justify-self:start;z-index:5;
+  width:22px;height:22px;margin:0;border-radius:50%;background:var(--ink);border:3px solid var(--bg);
+  transform:translate(calc(-50% - 3px), calc(-50% - 3px));touch-action:none;cursor:row-resize}
+#split.active{transform:translate(calc(-50% - 3px), calc(-50% - 3px)) scale(1.35)}
 .axis{font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:center;letter-spacing:.02em}
 .axis.v{writing-mode:vertical-rl;transform:rotate(180deg)}
 .quad{

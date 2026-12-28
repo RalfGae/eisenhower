@@ -270,3 +270,44 @@ test("C48 a task finished on a device whose clock lags behind the clearing is cl
   const lagging = task("lag", { done: true, doneAt: iso(T0 - 60e3), updatedAt: iso(T0 - 60e3) });
   assert.ok(!C.merge(cleared, [lagging]).some(t => t.id === "lag"));
 });
+
+test("C24 getSplit defaults to 50/50 and clamps stored values to 10-90 %", () => {
+  assert.equal(C.getSplit([]), 0.5);
+  assert.equal(C.getSplit([task("a")]), 0.5);
+  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.3 })]), 0.3);
+  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.99 })]), 0.9);
+  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.01 })]), 0.1);
+  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0 })]), 0.5);
+  assert.equal(C.clampSplit(NaN), 0.5);
+});
+
+test("C25 withSplit stores the split as a hidden, deleted entry and updates it in place", () => {
+  const first = C.withSplit([task("a")], 0.7, T0);
+  const e = first.find(t => t.id === C.LAYOUT_ID);
+  assert.deepEqual([first.length, e.deleted, e.done, e.order], [2, true, false, 0.7]);
+  const second = C.withSplit(first, 0.2, T0 + 5000);
+  assert.equal(second.length, 2);
+  const e2 = second.find(t => t.id === C.LAYOUT_ID);
+  assert.equal(e2.order, 0.2);
+  assert.ok(C.ts(e2.updatedAt) > C.ts(e.updatedAt));
+  assert.equal(C.withSplit([], 5, T0)[0].order, 0.9);
+  assert.equal(C.withSplit(second, 0.2, T0 + 9000), second, "same split, no change");
+});
+
+test("C26 the layout entry never reaches the matrix, tag chips or archive and survives merge, normalize and clear history", () => {
+  const tasks = C.withSplit([task("a", { tags: ["work"] })], 0.4, T0 - 400 * C.DAY);
+  assert.deepEqual(C.tagChips(tasks), { tags: ["work"], hasNoTag: false });
+  assert.deepEqual(C.visibleIn(tasks, "q4", null).map(t => t.id), ["a"]);
+  assert.deepEqual(C.archive(tasks), []);
+  assert.equal(C.historyCount(tasks), 0);
+  assert.equal(C.getSplit(C.merge(tasks, [])), 0.4);
+  assert.equal(C.getSplit(C.normalize({ tasks: JSON.parse(JSON.stringify(tasks)) })), 0.4);
+  assert.equal(C.getSplit(C.clearHistory(tasks, T0)), 0.4);
+  const newer = C.withSplit(tasks, 0.8, T0);
+  assert.equal(C.getSplit(C.merge(tasks, newer)), 0.8);
+  assert.equal(C.getSplit(C.merge(newer, tasks)), 0.8);
+});
+
+test("C27 a file without the layout entry loads with the default split", () => {
+  assert.equal(C.getSplit(C.normalize({ tasks: [{ id: "a", title: "A" }] })), 0.5);
+});

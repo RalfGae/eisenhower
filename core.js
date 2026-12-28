@@ -59,7 +59,8 @@ function merge(a, b){
 // drops done and deleted tasks last changed at or before that moment, so cleared tasks do not come back from
 // another device. Older app versions see a deleted task and ignore it.
 const CLEARED_ID = "history-cleared";
-const isMeta = t => t.id === CLEARED_ID;
+const LAYOUT_ID = "layout";
+const isMeta = t => t.id === CLEARED_ID || t.id === LAYOUT_ID;
 function applyCleared(tasks){
   const m = tasks.find(t => t.id === CLEARED_ID);
   if(!m) return tasks;
@@ -145,6 +146,22 @@ function bottomOrder(tasks, q, nowMs = Date.now()){
   return orders.length ? Math.max(...orders) + RANK_STEP : nowMs;
 }
 
+// The matrix split (share of the rows' height for the upper row) lives in the task list as a hidden,
+// deleted entry, so it syncs like a task and older app versions ignore it. The share is kept in "order".
+const SPLIT_DEFAULT = 0.5, SPLIT_MIN = 0.1, SPLIT_MAX = 0.9;
+const clampSplit = r => Number.isFinite(r) ? Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, r)) : SPLIT_DEFAULT;
+function getSplit(tasks){
+  const e = tasks.find(t => t.id === LAYOUT_ID);
+  return e && e.order > 0 ? clampSplit(e.order) : SPLIT_DEFAULT;
+}
+function withSplit(tasks, ratio, nowMs = Date.now()){
+  const order = clampSplit(ratio), e = tasks.find(t => t.id === LAYOUT_ID);
+  if(e) return e.order === order ? tasks : tasks.map(t => t === e ? { ...e, order, updatedAt: nextStamp(e.updatedAt, nowMs) } : t);
+  const at = new Date(nowMs).toISOString();
+  return [...tasks, { id: LAYOUT_ID, title: "layout", notes: "", tags: [], urgent: false, important: false,
+    done: false, doneAt: null, deleted: true, order, createdAt: at, updatedAt: at }];
+}
+
 // The last REVIEW_DAYS local calendar days including today; offset 0 = today, 1 = yesterday.
 function reviewGroups(tasks, now = new Date()){
   const days = [...Array(REVIEW_DAYS)].map((_, i) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i); return d; });
@@ -168,5 +185,5 @@ if(typeof module !== "undefined") module.exports = {
   normalize, merge, sorted, sameTasks, nextStamp, parseDoc, toDoc, docText,
   isOpen, matchesFilter, tagChips, validFilter, visibleIn, archive,
   RANK_STEP, placeAt, applyOrders, bottomOrder,
-  NO_TAG, CLEARED_ID, isMeta, applyCleared, historyCount, clearHistory, reviewGroups, backupHint
+  NO_TAG, CLEARED_ID, LAYOUT_ID, isMeta, SPLIT_DEFAULT, SPLIT_MIN, SPLIT_MAX, clampSplit, getSplit, withSplit, applyCleared, historyCount, clearHistory, reviewGroups, backupHint
 };

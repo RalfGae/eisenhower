@@ -63,3 +63,4 @@ ignore them. They never show as a task, tag or archive item.
 | `id` | Meaning |
 |---|---|
 | `history-cleared` | Moment of the last *Clear history* in `updatedAt`; every merge drops done and deleted tasks changed at or before it (SR-ARC-05). |
+| `layout` | Matrix split in `order`: share of the rows' height for the upper row, 0.1 … 0.9 (SR-LAY-02, SR-LAY-03). |

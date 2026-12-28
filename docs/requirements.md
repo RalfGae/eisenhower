@@ -30,6 +30,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | UC-08 | Continue working when the file cannot be read or written | User | SD-02 |
 | UC-09 | Install and start the app, also offline | User, browser | SD-01 |
 | UC-10 | Release a new version | Developer, GitHub Actions | – |
+| UC-11 | Resize the matrix rows with the dot on the centre point | User | – |
 | UC-13 | Use a local task file | User | AD-02, SD-01 |
 
 ## 3. Functional requirements
@@ -109,7 +110,18 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-SYN-13 | The status line shall tell the user the sync state and, on failure, the cause: access needed, file could not be read, saving failed, or invalid file. | 07, 08 | T: B25; M6; I (app.js: setStatus) |
 | SR-SYN-14 | The stored file shall be pretty-printed JSON with the tasks sorted by `createdAt`, so diffs stay readable and the order is stable. | 07 | T: C45 |
 
-### 3.7 PWA and offline start (UC-09)
+### 3.7 Matrix layout (UC-11)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-LAY-01 | A dot on the centre point of the matrix shall let the user resize the two rows: with the mouse press and drag at once, on touch screens after a long press of about 1 second. Dragging down shall give the upper (*important*) row more space, dragging up the lower one. The dot shall follow the pointer and the rows shall change without jumps. | 11 | T: B38, B39; M11 |
+| SR-LAY-02 | The split shall be stored as the upper row's share of the rows' height, not in pixels, limited to 0.1 … 0.9 (10 … 90 %), default 0.5, so the layout is the same on every screen size. Example: released at 30 % of the height, the upper row gets 0.3; dragged beyond the bottom, it gets 0.9. | 11 | T: C24, B38 |
+| SR-LAY-03 | The split shall be stored in the task list as a hidden entry (`id: "layout"`, deleted, IF-05), so it syncs like a task through the file and is never shown in a quadrant, the archive, the review or the tag chips, and survives *Clear history*. | 11, 07 | T: C25, C26, B41 |
+| SR-LAY-04 | Files without the layout entry shall load with the default split, and versions without this feature shall read files with the entry (they see a deleted task and ignore it). | 11 | T: C27; I (interface-description.md IF-05) |
+| SR-LAY-05 | A double-click or double tap on the dot shall reset the split to 50 %; the arrow keys shall change it in steps of 2 %. Example: 0.50 → two presses of ArrowDown → 0.54. | 11 | T: B40; M11 |
+| SR-LAY-06 | The dot shall share the grid cell of the *Drop* quadrant, which is therefore placed explicitly. | 11 | T: S12 |
+
+### 3.8 PWA and offline start (UC-09)
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
@@ -168,6 +180,10 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | C18 | parseDoc refuses broken or foreign files so they are never overwritten | SR-LOC-05 |
 | C22 | reviewGroups groups the last 14 local calendar days, newest first | SR-ARC-02 |
 | C23 | backupHint nudges only when tasks exist and the last backup is missing or old | SR-LOC-02 |
+| C24 | getSplit defaults to 50/50 and clamps stored values to 10-90 % | SR-LAY-02 |
+| C25 | withSplit stores the split as a hidden, deleted entry and updates it in place | SR-LAY-03 |
+| C26 | the layout entry never reaches the matrix, tag chips or archive and survives merge, normalize and clear history | SR-LAY-03 |
+| C27 | a file without the layout entry loads with the default split | SR-LAY-04 |
 | C28 | placeAt puts a task at the top, between two others, at the bottom or into an empty quadrant | SR-TSK-10, SR-TSK-11 |
 | C29 | placeAt changes only the moved task while there is room | SR-TSK-11 |
 | C30 | placeAt renumbers the quadrant when no room is left between two tasks | SR-TSK-11 |
@@ -198,6 +214,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | S08 | only main is published, so no other branch can overwrite the live app | SR-REL-01 |
 | S10 | source code comments and texts are English (no German umlauts) | SR-MNT-01 |
 | S11 | the todos.json template is an empty, valid document | SR-REL-05 |
+| S12 | the split dot shares the Drop quadrant's grid cell, so that quadrant is placed explicitly | SR-LAY-06 |
 | S14 | the Content Security Policy allows network connections only to the own origin | SR-SEC-02 |
 | S15 | the deploy job runs only after the test job | SR-REL-02 |
 | S16 | the shipped app has no dependencies; tooling is devDependencies only | SR-MNT-02 |
@@ -250,6 +267,10 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | B35 | replace from JSON is not offered while a file is connected | SR-LOC-04 |
 | B36 | the no tag chip shows the tasks without a tag and preselects nothing for a new task | SR-FLT-03, SR-FLT-06 |
 | B37 | without a file the status line reminds of a backup until Download copy is used | SR-LOC-02, SR-LOC-03 |
+| B38 | dragging the dot with the mouse resizes the rows within 10 to 90 % and keeps the split after a reload | SR-LAY-01, SR-LAY-02 |
+| B39 | on a touch screen the dot moves only after a long press | SR-LAY-01 |
+| B40 | a double-click resets the split to 50 % and the arrow keys change it in 2 % steps | SR-LAY-05 |
+| B41 | the split is saved in the connected file and applied when the file is loaded | SR-LAY-03 |
 
 ## 6. Manual checks
 
@@ -261,6 +282,7 @@ Run on `localhost` (PC, and phone through USB port forwarding), see `README.md`,
 | M3 | On a real phone: long press and drag a card into another quadrant, to another slot of its own quadrant, and onto ✓ | SR-TSK-05, SR-TSK-08, SR-TSK-10 |
 | M6 | File in a folder synced by Syncthing: a change on the PC appears on the phone after reopening, and the other way round | SR-FIL-01, SR-SYN-10, SR-SYN-13 |
 | M10 | Light and dark mode and the phone in portrait look right; the menu shows version and build | SR-PWA-06, SR-REL-03 |
+| M11 | On a real phone: long press the centre dot about 1 second, drag it up and down, double tap to reset; on another device the same split appears | SR-LAY-01, SR-LAY-05 |
 | M14 | Restart Chrome or Edge with a connected file: *Allow* in the banner brings up the browser's own permission prompt, and accepting it reconnects | SR-FIL-03 |
 | M15 | Android, Chrome: *Open file* works with a downloaded `todos.json`; *New file* is hidden or works | SR-FIL-01, SR-FIL-04 |
 
@@ -306,17 +328,10 @@ Reserved for the next feature branches (see `BACKLOG.md`); not yet verified.
 
 | ID | Planned in |
 |---|---|
-| SR-LAY-01 | feature/split-handle |
-| SR-LAY-02 | feature/split-handle |
-| SR-LAY-03 | feature/split-handle |
-| SR-LAY-04 | feature/split-handle |
-| SR-LAY-05 | feature/split-handle |
-| SR-LAY-06 | feature/split-handle |
 | SR-VER-01 | feature/whats-new |
 | SR-VER-02 | feature/whats-new |
 | SR-VER-03 | feature/whats-new |
 | SR-VER-04 | feature/whats-new |
 | SR-VER-05 | feature/whats-new |
 | SR-VER-06 | feature/whats-new |
-| UC-11 | feature/split-handle |
 | UC-12 | feature/whats-new |

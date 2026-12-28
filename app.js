@@ -6,6 +6,7 @@ const KEYS = { cache: "eisenhower-cache", backup: "eisenhower-last-backup", idb:
 const SAVE_DELAY_MS = 800;
 const UNDO_MS = 4000;
 const LONG_PRESS_MS = 280, SLOP = 8;
+const SPLIT_PRESS_MS = 1000, SPLIT_KEY_STEP = 0.02, DOUBLE_TAP_MS = 350;
 const FS_OPEN = "showOpenFilePicker" in window;
 const FS_SAVE = "showSaveFilePicker" in window;
 
@@ -134,8 +135,13 @@ function removeTask(id){
 }
 
 /* ---------- Rendering ---------- */
+function applySplit(r = getSplit(state.tasks)){
+  $("#matrix").style.gridTemplateRows = `18px ${r}fr ${1 - r}fr`;
+  $("#split").setAttribute("aria-valuenow", Math.round(r * 100));
+}
 function render(){
   state.filter = validFilter(state.filter, state.tasks);
+  if(!split) applySplit();
   for(const q of Object.keys(Q)){
     const items = visibleIn(state.tasks, q, state.filter);
     const sec = document.querySelector(`.quad[data-drop="${q}"]`);
@@ -406,6 +412,46 @@ function endDrag(){
   drag?.el.classList.remove("dragging"); drag?.hot?.classList.remove("drop-hot");
   document.body.classList.remove("is-dragging"); drag = null;
 }
+
+/* ---------- Split dot: drag to resize the rows (mouse at once, touch after a long press) ---------- */
+let split = null, lastTap = 0;
+function setSplit(r){ state.tasks = withSplit(state.tasks, r); schedule(); applySplit(); }
+function splitRatio(y){
+  const top = document.querySelector('.quad[data-drop="q1"]').getBoundingClientRect().top;
+  const bottom = document.querySelector('.quad[data-drop="q3"]').getBoundingClientRect().bottom;
+  return clampSplit((y - top) / (bottom - top));
+}
+$("#split").addEventListener("pointerdown", e => {
+  e.preventDefault(); e.stopPropagation();
+  split = { mouse: e.pointerType === "mouse", active: false, x0: e.clientX, y0: e.clientY, r: getSplit(state.tasks) };
+  const start = () => { if(!split) return; split.active = true; $("#split").classList.add("active"); navigator.vibrate?.(15); };
+  if(split.mouse) start(); else split.timer = setTimeout(start, SPLIT_PRESS_MS);
+});
+document.addEventListener("pointermove", e => {
+  if(!split) return;
+  if(!split.active){
+    if(Math.hypot(e.clientX - split.x0, e.clientY - split.y0) > SLOP){ clearTimeout(split.timer); split = null; }
+    return;
+  }
+  split.r = splitRatio(e.clientY); applySplit(split.r);
+});
+document.addEventListener("pointerup", e => {
+  if(!split) return;
+  clearTimeout(split.timer);
+  const s = split; split = null; $("#split").classList.remove("active");
+  if(s.active && s.r !== getSplit(state.tasks)){ setSplit(s.r); return; }
+  if(!s.mouse && !s.active){ // double tap resets
+    if(e.timeStamp - lastTap < DOUBLE_TAP_MS){ lastTap = 0; setSplit(SPLIT_DEFAULT); } else lastTap = e.timeStamp;
+  }
+  applySplit();
+});
+$("#split").addEventListener("dblclick", () => setSplit(SPLIT_DEFAULT));
+$("#split").addEventListener("keydown", e => {
+  const d = e.key === "ArrowUp" ? -SPLIT_KEY_STEP : e.key === "ArrowDown" ? SPLIT_KEY_STEP : 0;
+  if(!d) return;
+  e.preventDefault();
+  setSplit(Math.round((getSplit(state.tasks) + d) * 100) / 100);
+});
 
 /* ---------- Start ---------- */
 document.addEventListener("visibilitychange", () => {
