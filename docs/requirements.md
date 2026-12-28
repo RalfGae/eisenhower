@@ -115,8 +115,8 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
-| SR-LAY-01 | A dot on the centre point of the matrix shall let the user resize the two rows: with the mouse press and drag at once, on touch screens after a long press of about 1 second. Dragging down shall give the upper (*important*) row more space, dragging up the lower one. The dot shall follow the pointer and the rows shall change without jumps. | 11 | T: B38, B39; M11 |
-| SR-LAY-02 | The split shall be stored as the upper row's share of the rows' height, not in pixels, limited to 0.1 … 0.9 (10 … 90 %), default 0.5, so the layout is the same on every screen size. Example: released at 30 % of the height, the upper row gets 0.3; dragged beyond the bottom, it gets 0.9. | 11 | T: C24, B38 |
+| SR-LAY-01 | A dot on the centre point of the matrix shall let the user resize the two rows: with the mouse press and drag at once, on touch screens after a long press of about half a second. The dot shall be 16.5 px across, with a touch target of at least 28 px. Dragging down shall give the upper (*important*) row more space, dragging up the lower one. The dot shall follow the pointer and the rows shall change without jumps. | 11 | T: B38, B39; M11 |
+| SR-LAY-02 | The split shall be stored as the upper row's share of the rows' height, not in pixels, limited to 0.2 … 0.8 (20 … 80 %), default 0.5, so the layout is the same on every screen size and no row gets too small to use. Example: released at 30 % of the height, the upper row gets 0.3; dragged beyond the bottom, it gets 0.8. | 11 | T: C24, B38 |
 | SR-LAY-03 | The split shall be stored in the task list as a hidden entry (`id: "layout"`, deleted, IF-05), so it syncs like a task through the file and is never shown in a quadrant, the archive, the review or the tag chips, and survives *Clear history*. | 11, 07 | T: C25, C26, B41 |
 | SR-LAY-04 | Files without the layout entry shall load with the default split, and versions without this feature shall read files with the entry (they see a deleted task and ignore it). | 11 | T: C27; I (interface-description.md IF-05) |
 | SR-LAY-05 | A double-click or double tap on the dot shall reset the split to 50 %; the arrow keys shall change it in steps of 2 %. Example: 0.50 → two presses of ArrowDown → 0.54. | 11 | T: B40; M11 |
@@ -132,7 +132,8 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-VER-04 | The popup shall not appear when the seen version is the current or a higher one, nor for a new user with an empty list or for a version without notes; in these cases the current version shall be stored silently, and a silent record shall never win a merge against an acknowledgement from another device. | 12 | T: C38, C39, C40, B44 |
 | SR-VER-05 | The popup shall be shown only after the first sync has finished (or at start without a file), so that an acknowledgement from another device is known first, and not while another dialog is open. | 12 | T: B45; I (app.js: maybeShowWhatsNew) |
 | SR-VER-06 | Every released version shall have release notes for the popup; a missing entry shall fail the tests. | 12, 10 | T: S13 |
-| SR-VER-07 | A help button (?) shall explain the main gestures in a few lines and show version and build. | 12 | T: B46 |
+| SR-VER-07 | A help button (?) shall open with a quick start for a first-time user in at most 4 steps (add, edit and finish, move, connect a file), followed by at most 2 further hints, and show version and build. | 12 | T: B46 |
+| SR-VER-08 | The help shall offer *What's new*, which shows the release notes of every version up to the current one, newest first, in the popup of SR-VER-01, so notes closed once can be read again. | 12 | T: C49, B47 |
 
 ### 3.9 PWA and offline start (UC-09)
 
@@ -193,7 +194,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | C18 | parseDoc refuses broken or foreign files so they are never overwritten | SR-LOC-05 |
 | C22 | reviewGroups groups the last 14 local calendar days, newest first | SR-ARC-02 |
 | C23 | backupHint nudges only when tasks exist and the last backup is missing or old | SR-LOC-02 |
-| C24 | getSplit defaults to 50/50 and clamps stored values to 10-90 % | SR-LAY-02 |
+| C24 | getSplit defaults to 50/50 and clamps stored values to 20-80 % | SR-LAY-02 |
 | C25 | withSplit stores the split as a hidden, deleted entry and updates it in place | SR-LAY-03 |
 | C26 | the layout entry never reaches the matrix, tag chips or archive and survives merge, normalize and clear history | SR-LAY-03 |
 | C27 | a file without the layout entry loads with the default split | SR-LAY-04 |
@@ -218,6 +219,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | C46 | applyOrders gives every task whose order changes a newer updatedAt and leaves the others untouched | SR-TSK-11 |
 | C47 | bottomOrder places below the last open task of the quadrant | SR-TSK-12 |
 | C48 | a task finished on a device whose clock lags behind the clearing is cleared too (known limit) | SR-ARC-05 |
+| C49 | allNotes lists the notes of every version up to the current one, newest first | SR-VER-08 |
 
 `tests/static.test.js` and `tests/trace.test.js`:
 
@@ -287,15 +289,16 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | B35 | replace from JSON is not offered while a file is connected | SR-LOC-04 |
 | B36 | the no tag chip shows the tasks without a tag and preselects nothing for a new task | SR-FLT-03, SR-FLT-06 |
 | B37 | without a file the status line reminds of a backup until Download copy is used | SR-LOC-02, SR-LOC-03 |
-| B38 | dragging the dot with the mouse resizes the rows within 10 to 90 % and keeps the split after a reload | SR-LAY-01, SR-LAY-02 |
-| B39 | on a touch screen the dot moves only after a long press | SR-LAY-01 |
+| B38 | dragging the dot with the mouse resizes the rows within 20 to 80 % and keeps the split after a reload | SR-LAY-01, SR-LAY-02 |
+| B39 | on a touch screen the dot moves only after a long press of half a second; it is 16.5 px across with a larger touch target | SR-LAY-01 |
 | B40 | a double-click resets the split to 50 % and the arrow keys change it in 2 % steps | SR-LAY-05 |
 | B41 | the split is saved in the connected file and applied when the file is loaded | SR-LAY-03 |
 | B42 | after an update the popup shows the new notes once; OK closes it and it does not return | SR-VER-01 |
 | B43 | Esc and a click outside also close the popup and count as seen | SR-VER-01 |
 | B44 | a new user with an empty list sees no popup; the version is recorded silently | SR-VER-04 |
 | B45 | the popup waits for the first sync, so an acknowledgement from another device is known first | SR-VER-05 |
-| B46 | the help shows how to use the app together with version and build | SR-VER-07, SR-REL-03 |
+| B46 | the help opens with a quick start of 4 steps and 2 hints, together with version and build | SR-VER-07, SR-REL-03 |
+| B47 | What's new in the help shows the notes of every version and records nothing new | SR-VER-08 |
 
 ## 6. Manual checks
 
@@ -307,7 +310,7 @@ Run on `localhost` (PC, and phone through USB port forwarding), see `README.md`,
 | M3 | On a real phone: long press and drag a card into another quadrant, to another slot of its own quadrant, and onto ✓ | SR-TSK-05, SR-TSK-08, SR-TSK-10 |
 | M6 | File in a folder synced by Syncthing: a change on the PC appears on the phone after reopening, and the other way round | SR-FIL-01, SR-SYN-10, SR-SYN-13 |
 | M10 | Light and dark mode and the phone in portrait look right; the menu shows version and build | SR-PWA-06, SR-REL-03 |
-| M11 | On a real phone: long press the centre dot about 1 second, drag it up and down, double tap to reset; on another device the same split appears | SR-LAY-01, SR-LAY-05 |
+| M11 | On a real phone: long press the centre dot about half a second, drag it up and down, double tap to reset; on another device the same split appears | SR-LAY-01, SR-LAY-05 |
 | M14 | Restart Chrome or Edge with a connected file: *Allow* in the banner brings up the browser's own permission prompt, and accepting it reconnects | SR-FIL-03 |
 | M15 | Android, Chrome: *Open file* works with a downloaded `todos.json`; *New file* is hidden or works | SR-FIL-01, SR-FIL-04 |
 

@@ -271,12 +271,12 @@ test("C48 a task finished on a device whose clock lags behind the clearing is cl
   assert.ok(!C.merge(cleared, [lagging]).some(t => t.id === "lag"));
 });
 
-test("C24 getSplit defaults to 50/50 and clamps stored values to 10-90 %", () => {
+test("C24 getSplit defaults to 50/50 and clamps stored values to 20-80 %", () => {
   assert.equal(C.getSplit([]), 0.5);
   assert.equal(C.getSplit([task("a")]), 0.5);
   assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.3 })]), 0.3);
-  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.99 })]), 0.9);
-  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.01 })]), 0.1);
+  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.99 })]), 0.8);
+  assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0.01 })]), 0.2);
   assert.equal(C.getSplit([task(C.LAYOUT_ID, { order: 0 })]), 0.5);
   assert.equal(C.clampSplit(NaN), 0.5);
 });
@@ -290,7 +290,8 @@ test("C25 withSplit stores the split as a hidden, deleted entry and updates it i
   const e2 = second.find(t => t.id === C.LAYOUT_ID);
   assert.equal(e2.order, 0.2);
   assert.ok(C.ts(e2.updatedAt) > C.ts(e.updatedAt));
-  assert.equal(C.withSplit([], 5, T0)[0].order, 0.9);
+  assert.equal(C.withSplit([], 5, T0)[0].order, 0.8);
+  assert.equal(C.withSplit([], 0.15, T0)[0].order, 0.2);
   assert.equal(C.withSplit(second, 0.2, T0 + 9000), second, "same split, no change");
 });
 
@@ -334,6 +335,13 @@ test("C37 whatsNew shows the notes once: for an existing user without a seen ver
 test("C38 whatsNew stays silent when the seen version is the current or a newer one", () => {
   assert.deepEqual(C.whatsNew(seen("0.2.0"), "0.2.0", NOTES), { show: false, record: false });
   assert.deepEqual(C.whatsNew(seen("0.3.0"), "0.2.0", NOTES), { show: false, record: false });
+});
+
+test("C49 allNotes lists the notes of every version up to the current one, newest first", () => {
+  assert.deepEqual(C.allNotes("0.3.0", NOTES).map(n => n.version), ["0.3.0", "0.2.0", "0.1.0"]);
+  assert.deepEqual(C.allNotes("0.3.0", NOTES)[1].items, ["b"]);
+  assert.ok(C.allNotes().length >= 1);
+  assert.equal(C.allNotes()[0].version, C.APP_VERSION);
 });
 
 test("C39 whatsNew records the version silently for a new user and for a version without notes", () => {

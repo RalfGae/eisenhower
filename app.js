@@ -6,7 +6,7 @@ const KEYS = { cache: "eisenhower-cache", backup: "eisenhower-last-backup", idb:
 const SAVE_DELAY_MS = 800;
 const UNDO_MS = 4000;
 const LONG_PRESS_MS = 280, SLOP = 8;
-const SPLIT_PRESS_MS = 1000, SPLIT_KEY_STEP = 0.02, DOUBLE_TAP_MS = 350;
+const SPLIT_PRESS_MS = 500, SPLIT_KEY_STEP = 0.02, DOUBLE_TAP_MS = 350;
 const FS_OPEN = "showOpenFilePicker" in window;
 const FS_SAVE = "showSaveFilePicker" in window;
 
@@ -323,10 +323,14 @@ function maybeShowWhatsNew(){
   newsChecked = true;
   const r = whatsNew(state.tasks);
   if(r.record){ state.tasks = withSeenVersion(state.tasks, APP_VERSION, Date.now(), { silent: true }); schedule(); }
-  if(!r.show) return;
-  $("#newsList").innerHTML = r.notes.map(n => `<h4>${esc(n.version)}</h4><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("");
+  if(r.show) showNews(r.notes);
+}
+function showNews(notes){
+  $("#newsList").innerHTML = notes.map(n => `<h4>${esc(n.version)}</h4><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("");
   $("#newsDlg").showModal();
 }
+// From the help: the notes of every version, newest first.
+$("#helpNews").onclick = () => { $("#helpDlg").close(); showNews(allNotes()); };
 // Every way of closing (OK, Esc, click outside) counts as seen.
 $("#newsDlg").addEventListener("close", () => { state.tasks = withSeenVersion(state.tasks, APP_VERSION); schedule(); });
 for(const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => setTimeout(maybeShowWhatsNew));
