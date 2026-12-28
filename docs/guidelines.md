@@ -211,7 +211,8 @@ Why:   the requirement or backlog item (IDs)
 Check: what was verified (C/S/B tests, M checks) and what is still open
 ```
 
-No tool footers or advertising lines ("Generated with …") in PR descriptions.
+No tool footers or advertising lines ("Generated with …") in PR descriptions, and no tool trailers
+(`Co-Authored-By: <tool>`, session links) in commit messages.
 
 ### Rules for agents
 
