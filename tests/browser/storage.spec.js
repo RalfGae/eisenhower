@@ -1,7 +1,7 @@
 "use strict";
 // Browser tests (B) for browser-only use, export/import and the connected file.
 const { test, expect } = require("@playwright/test");
-const { doc, task, open, quad, cardIn, addTask, connectFile, fileTasks } = require("./helpers");
+const { HIDDEN, doc, task, open, quad, cardIn, addTask, connectFile, fileTasks } = require("./helpers");
 
 test("B09 without a file the tasks stay in the browser across a reload", async ({ page }) => {
   await open(page);
@@ -20,7 +20,7 @@ test("B10 download copy exports the list as a task document", async ({ page }) =
   const text = require("node:fs").readFileSync(await download.path(), "utf8");
   const parsed = JSON.parse(text);
   expect(parsed.schema).toBe("eisenhower-todos");
-  expect(parsed.tasks.map(t => t.title)).toEqual(["Exported"]);
+  expect(parsed.tasks.filter(t => !HIDDEN.includes(t.id)).map(t => t.title)).toEqual(["Exported"]);
 });
 
 test("B11 read JSON merges a file and refuses a broken one", async ({ page }) => {

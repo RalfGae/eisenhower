@@ -79,7 +79,7 @@ test("B41 the split is saved in the connected file and applied when the file is 
   await connectFile(page, doc([task("a")]));
   const r = await rows(page);
   await dragDot(page, r.top + (r.bottom - r.top) * 0.3);
-  await expect.poll(async () => (await fileTasks(page)).find(t => t.id === "layout")?.order ?? 1, { timeout: 5000 }).toBeLessThan(0.35);
+  await expect.poll(async () => (await fileTasks(page, { hidden: true })).find(t => t.id === "layout")?.order ?? 1, { timeout: 5000 }).toBeLessThan(0.35);
   const text = await page.evaluate(() => window.__file.text);
   const other = await (await browser.newContext({ ...info.project.use, serviceWorkers: "block" })).newPage();
   await open(other, { fakeFs: true });

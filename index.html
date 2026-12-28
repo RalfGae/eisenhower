@@ -20,6 +20,7 @@
     <div id="status" role="status">Loading …</div>
   </div>
   <button class="iconbtn" id="archiveBtn" data-drop="done" aria-label="Open done archive">✓ <span id="archiveCount">0</span></button>
+  <button class="iconbtn" id="helpBtn" aria-label="Help">?</button>
   <button class="iconbtn" id="menuBtn" aria-label="File and options">⋯</button>
 </header>
 <div id="connect" hidden><span id="connectText"></span><button id="connectBtn">Allow</button></div>
@@ -91,6 +92,28 @@
     <p class="note" id="versionInfo"></p>
     <div class="row"><button class="btn" id="menuClose">Close</button></div>
   </div>
+</dialog>
+
+<dialog id="newsDlg">
+  <form class="sheet" method="dialog">
+    <h3>What's new</h3>
+    <div id="newsList"></div>
+    <div class="row"><button class="btn primary" id="newsOk">OK</button></div>
+  </form>
+</dialog>
+
+<dialog id="helpDlg">
+  <form class="sheet" method="dialog">
+    <h3>Help</h3>
+    <ul class="help">
+      <li><b>+</b> adds a task to a quadrant; tap a card to edit it.</li>
+      <li>Drag a card to move or rank it – on touch, press and hold first. Drop it on <b>✓</b> to finish it.</li>
+      <li>Drag the dot in the centre to resize the rows; double-click or double-tap resets them.</li>
+      <li><b>✓</b> opens the Review and the Done archive. <b>⋯</b> connects your task file and offers backups.</li>
+    </ul>
+    <p class="note" id="helpVersion"></p>
+    <div class="row"><button class="btn" id="helpClose">Close</button></div>
+  </form>
 </dialog>
 
 <dialog id="confirmDlg">

@@ -31,6 +31,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | UC-09 | Install and start the app, also offline | User, browser | SD-01 |
 | UC-10 | Release a new version | Developer, GitHub Actions | – |
 | UC-11 | Resize the matrix rows with the dot on the centre point | User | – |
+| UC-12 | See what is new once after an update, and get short help | User | – |
 | UC-13 | Use a local task file | User | AD-02, SD-01 |
 
 ## 3. Functional requirements
@@ -121,7 +122,19 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-LAY-05 | A double-click or double tap on the dot shall reset the split to 50 %; the arrow keys shall change it in steps of 2 %. Example: 0.50 → two presses of ArrowDown → 0.54. | 11 | T: B40; M11 |
 | SR-LAY-06 | The dot shall share the grid cell of the *Drop* quadrant, which is therefore placed explicitly. | 11 | T: S12 |
 
-### 3.8 PWA and offline start (UC-09)
+### 3.8 What's new and help (UC-12)
+
+| ID | Requirement | UC | Verification |
+|---|---|---|---|
+| SR-VER-01 | When the app version is higher than the last version the user was shown, the app shall show a popup with the release notes. Versions shall be compared numerically by major, minor and patch. The popup shall close with OK, Esc or a click outside, and every way of closing shall store the current version as seen, so it appears only once. | 12 | T: C36, C37, B42, B43 |
+| SR-VER-02 | The seen version shall be stored in the user's data (hidden entry `version-seen`, deleted, IF-05), so it syncs between devices like a task, is never shown as a task, and is not removed by *Clear history*. | 12 | T: C40, C41 |
+| SR-VER-03 | If several versions were skipped, the popup shall list the notes of every version since the seen one, newest first. | 12 | T: C37 |
+| SR-VER-04 | The popup shall not appear when the seen version is the current or a higher one, nor for a new user with an empty list or for a version without notes; in these cases the current version shall be stored silently, and a silent record shall never win a merge against an acknowledgement from another device. | 12 | T: C38, C39, C40, B44 |
+| SR-VER-05 | The popup shall be shown only after the first sync has finished (or at start without a file), so that an acknowledgement from another device is known first, and not while another dialog is open. | 12 | T: B45; I (app.js: maybeShowWhatsNew) |
+| SR-VER-06 | Every released version shall have release notes for the popup; a missing entry shall fail the tests. | 12, 10 | T: S13 |
+| SR-VER-07 | A help button (?) shall explain the main gestures in a few lines and show version and build. | 12 | T: B46 |
+
+### 3.9 PWA and offline start (UC-09)
 
 | ID | Requirement | UC | Verification |
 |---|---|---|---|
@@ -142,7 +155,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | SR-SEC-04 | Removed features (GitLab API, GraphQL, hash-based CSP) shall not reappear in the sources. | T: S05 |
 | SR-REL-01 | The workflow shall publish only from `main`, so no other branch can overwrite the live app. | T: S08 |
 | SR-REL-02 | The workflow shall run the tests before publishing and publish only if they pass. | T: S15 |
-| SR-REL-03 | The deploy job shall stamp the short commit id into `app.js`; the menu shall show version and build. | T: S07, B18; M10 |
+| SR-REL-03 | The deploy job shall stamp the short commit id into `app.js`; the menu and the help shall show version and build. | T: S07, B18, B46; M10 |
 | SR-REL-04 | The app version shall be a `major.minor.patch` string that equals the service worker cache name, the `package.json` version and has an entry in `CHANGELOG.md`. | T: S06 |
 | SR-REL-05 | The `todos.json` template shall be an empty, valid document. | T: S11 |
 | SR-REL-06 | Every workflow job shall run on a pinned runner image, not on a moving `latest` label, so tool versions keep working (L-009). | T: S21 |
@@ -192,6 +205,12 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | C33 | a cleared task does not come back from the other side of a merge, but a newer one does | SR-ARC-05 |
 | C34 | clearing twice moves the marker forward so tasks finished in between are cleared too | SR-ARC-05 |
 | C35 | the clear marker is kept by merge, never counts as a task and never shows as a tag or in the archive | SR-ARC-04, SR-ARC-05 |
+| C36 | cmpVersion compares major, minor and patch numerically | SR-VER-01 |
+| C37 | whatsNew shows the notes once: for an existing user without a seen version, and for every version since the seen one | SR-VER-01, SR-VER-03 |
+| C38 | whatsNew stays silent when the seen version is the current or a newer one | SR-VER-04 |
+| C39 | whatsNew records the version silently for a new user and for a version without notes | SR-VER-04 |
+| C40 | withSeenVersion stores the version in a hidden entry, updates it in place and changes nothing for the same version | SR-VER-02, SR-VER-04 |
+| C41 | the seen-version entry is hidden, survives merge, clearing and normalize, and the newer one wins across devices | SR-VER-02 |
 | C42 | merge picks the same winner for equal timestamps whatever the argument order | SR-SYN-01 |
 | C43 | visibleIn shows the open tasks of one quadrant that match the filter, ranked by order | SR-TSK-01, SR-TSK-12, SR-FLT-03 |
 | C44 | archive lists finished, not deleted tasks, newest first | SR-ARC-01 |
@@ -215,6 +234,7 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | S10 | source code comments and texts are English (no German umlauts) | SR-MNT-01 |
 | S11 | the todos.json template is an empty, valid document | SR-REL-05 |
 | S12 | the split dot shares the Drop quadrant's grid cell, so that quadrant is placed explicitly | SR-LAY-06 |
+| S13 | every release has notes for the what's-new popup | SR-VER-06 |
 | S14 | the Content Security Policy allows network connections only to the own origin | SR-SEC-02 |
 | S15 | the deploy job runs only after the test job | SR-REL-02 |
 | S16 | the shipped app has no dependencies; tooling is devDependencies only | SR-MNT-02 |
@@ -271,6 +291,11 @@ IDs that were not adopted are listed in section 8, planned ones in section 9.
 | B39 | on a touch screen the dot moves only after a long press | SR-LAY-01 |
 | B40 | a double-click resets the split to 50 % and the arrow keys change it in 2 % steps | SR-LAY-05 |
 | B41 | the split is saved in the connected file and applied when the file is loaded | SR-LAY-03 |
+| B42 | after an update the popup shows the new notes once; OK closes it and it does not return | SR-VER-01 |
+| B43 | Esc and a click outside also close the popup and count as seen | SR-VER-01 |
+| B44 | a new user with an empty list sees no popup; the version is recorded silently | SR-VER-04 |
+| B45 | the popup waits for the first sync, so an acknowledgement from another device is known first | SR-VER-05 |
+| B46 | the help shows how to use the app together with version and build | SR-VER-07, SR-REL-03 |
 
 ## 6. Manual checks
 
@@ -324,14 +349,4 @@ Run on `localhost` (PC, and phone through USB port forwarding), see `README.md`,
 
 ## 9. Planned
 
-Reserved for the next feature branches (see `BACKLOG.md`); not yet verified.
-
-| ID | Planned in |
-|---|---|
-| SR-VER-01 | feature/whats-new |
-| SR-VER-02 | feature/whats-new |
-| SR-VER-03 | feature/whats-new |
-| SR-VER-04 | feature/whats-new |
-| SR-VER-05 | feature/whats-new |
-| SR-VER-06 | feature/whats-new |
-| UC-12 | feature/whats-new |
+Nothing reserved at the moment; see `BACKLOG.md`.

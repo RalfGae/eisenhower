@@ -20,6 +20,7 @@ no data anywhere (its Content Security Policy allows no outside connections).
 | Finish | Tap the circle, or drop the card on **✓** |
 | Archive | **✓** top right: restore or delete finished tasks |
 | Filter | Tag chips under the header |
+| Help | **?** top right |
 
 Data format and rules for scripts and n8n: [`docs/interface-description.md`](docs/interface-description.md).
 

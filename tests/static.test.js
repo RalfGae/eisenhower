@@ -116,3 +116,9 @@ test("S12 the split dot shares the Drop quadrant's grid cell, so that quadrant i
   assert.match(css, /#split\{grid-column:3;grid-row:3;/);
   assert.match(read("index.html"), /<button id="split" role="slider"/);
 });
+
+test("S13 every release has notes for the what's-new popup", () => {
+  const notes = require("../core.js").RELEASE_NOTES[APP_VERSION];
+  assert.ok(Array.isArray(notes) && notes.length > 0, `RELEASE_NOTES in core.js has no entry for ${APP_VERSION}`);
+  assert.ok(notes.every(n => typeof n === "string" && n.trim()));
+});

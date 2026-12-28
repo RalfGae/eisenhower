@@ -110,6 +110,8 @@ textarea{resize:vertical;min-height:84px}
 .rgroup{display:flex;flex-direction:column;gap:4px}
 .rgroup h4{margin:4px 0 0;font-size:13px;color:var(--muted);font-weight:600}
 .btn:disabled{opacity:.45;cursor:default}
+.help,#newsList ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+#newsList h4{margin:8px 0 4px;font-size:13px;color:var(--muted)}
 .alist{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:60dvh}
 .aitem{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:var(--bg)}
 .aitem .body{flex:1;min-width:0}

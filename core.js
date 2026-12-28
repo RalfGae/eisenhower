@@ -1,8 +1,21 @@
 "use strict";
 // Pure logic shared by the app (app.js) and the unit tests: no DOM, no storage, no network.
 
-// Raise on every release together with CACHE in sw.js and a CHANGELOG.md entry (checked by tests/static.test.js).
+// Raise on every release together with CACHE in sw.js, package.json, a CHANGELOG.md entry and RELEASE_NOTES
+// (checked by tests/static.test.js).
 const APP_VERSION = "0.2.0";
+
+// User-facing notes per version for the "What's new" popup; a test requires an entry for APP_VERSION.
+const RELEASE_NOTES = {
+  "0.2.0": [
+    "Drag a card to any slot to rank it, in its own quadrant or between two cards of another one.",
+    "Drag the dot in the middle of the matrix up or down to give one row more room. Double-click or double-tap resets it.",
+    "The ✓ archive opens with a Review of what you finished in the last 14 days.",
+    "Clear history in the ⋯ menu removes done and deleted tasks for good.",
+    "New filter chip \"no tag\" shows the tasks without a tag.",
+    "Without a file: Replace from JSON restores a backup, and the status line reminds you to make one."
+  ]
+};
 const DAY = 864e5;
 const REVIEW_DAYS = 14;
 const BACKUP_REMINDER_DAYS = 7;
@@ -60,7 +73,8 @@ function merge(a, b){
 // another device. Older app versions see a deleted task and ignore it.
 const CLEARED_ID = "history-cleared";
 const LAYOUT_ID = "layout";
-const isMeta = t => t.id === CLEARED_ID || t.id === LAYOUT_ID;
+const SEEN_ID = "version-seen";
+const isMeta = t => t.id === CLEARED_ID || t.id === LAYOUT_ID || t.id === SEEN_ID;
 function applyCleared(tasks){
   const m = tasks.find(t => t.id === CLEARED_ID);
   if(!m) return tasks;
@@ -162,6 +176,36 @@ function withSplit(tasks, ratio, nowMs = Date.now()){
     done: false, doneAt: null, deleted: true, order, createdAt: at, updatedAt: at }];
 }
 
+// "What's new": the last version the user was shown is kept in the hidden "version-seen" entry (version in
+// "notes"), so the popup appears once per user and not once per device.
+const cmpVersion = (a, b) => {
+  const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+  for(let i = 0; i < 3; i++){ const d = (x[i] || 0) - (y[i] || 0); if(d) return d < 0 ? -1 : 1; }
+  return 0;
+};
+const getSeenVersion = tasks => { const e = tasks.find(t => t.id === SEEN_ID); return e && e.notes ? e.notes : null; };
+// silent: a version recorded without showing anything gets the oldest possible timestamp, so it never wins a
+// merge against an acknowledgement from another device and causes no write on its own.
+function withSeenVersion(tasks, version, nowMs = Date.now(), { silent = false } = {}){
+  const e = tasks.find(t => t.id === SEEN_ID);
+  if(e && e.notes === version) return tasks;
+  if(e) return tasks.map(t => t === e ? { ...e, notes: version, updatedAt: nextStamp(e.updatedAt, nowMs) } : t);
+  const at = silent ? EPOCH : new Date(nowMs).toISOString();
+  return [...tasks, { id: SEEN_ID, title: "version seen", notes: version, tags: [], urgent: false, important: false,
+    done: false, doneAt: null, deleted: true, order: 0, createdAt: at, updatedAt: at }];
+}
+// { show, notes }: show the popup with the notes of every version newer than the seen one up to the current one.
+// { record }: nothing to show, but remember the current version (new user with an empty list, or a version
+// without notes).
+function whatsNew(tasks, current = APP_VERSION, notes = RELEASE_NOTES){
+  const seen = getSeenVersion(tasks);
+  if(seen && cmpVersion(current, seen) <= 0) return { show: false, record: false };
+  const list = Object.keys(notes).filter(v => cmpVersion(v, current) <= 0 && (!seen || cmpVersion(v, seen) > 0))
+    .sort((a, b) => cmpVersion(b, a)).map(v => ({ version: v, items: notes[v] }));
+  const newcomer = !seen && !tasks.some(t => !isMeta(t));
+  return list.length && !newcomer ? { show: true, notes: list } : { show: false, record: true };
+}
+
 // The last REVIEW_DAYS local calendar days including today; offset 0 = today, 1 = yesterday.
 function reviewGroups(tasks, now = new Date()){
   const days = [...Array(REVIEW_DAYS)].map((_, i) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i); return d; });
@@ -181,9 +225,9 @@ function backupHint(tasks, lastBackupIso, nowMs = Date.now()){
 const archive = tasks => tasks.filter(t => t.done && !t.deleted).sort((a, b) => ts(b.doneAt) - ts(a.doneAt));
 
 if(typeof module !== "undefined") module.exports = {
-  APP_VERSION, DAY, REVIEW_DAYS, BACKUP_REMINDER_DAYS, SCHEMA, Q, qOf, esc, ts, normTags,
+  APP_VERSION, RELEASE_NOTES, DAY, REVIEW_DAYS, BACKUP_REMINDER_DAYS, SCHEMA, Q, qOf, esc, ts, normTags,
   normalize, merge, sorted, sameTasks, nextStamp, parseDoc, toDoc, docText,
   isOpen, matchesFilter, tagChips, validFilter, visibleIn, archive,
   RANK_STEP, placeAt, applyOrders, bottomOrder,
-  NO_TAG, CLEARED_ID, LAYOUT_ID, isMeta, SPLIT_DEFAULT, SPLIT_MIN, SPLIT_MAX, clampSplit, getSplit, withSplit, applyCleared, historyCount, clearHistory, reviewGroups, backupHint
+  NO_TAG, CLEARED_ID, LAYOUT_ID, SEEN_ID, isMeta, cmpVersion, getSeenVersion, withSeenVersion, whatsNew, SPLIT_DEFAULT, SPLIT_MIN, SPLIT_MAX, clampSplit, getSplit, withSplit, applyCleared, historyCount, clearHistory, reviewGroups, backupHint
 };

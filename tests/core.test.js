@@ -311,3 +311,60 @@ test("C26 the layout entry never reaches the matrix, tag chips or archive and su
 test("C27 a file without the layout entry loads with the default split", () => {
   assert.equal(C.getSplit(C.normalize({ tasks: [{ id: "a", title: "A" }] })), 0.5);
 });
+
+test("C36 cmpVersion compares major, minor and patch numerically", () => {
+  assert.equal(C.cmpVersion("0.2.0", "0.1.1"), 1);
+  assert.equal(C.cmpVersion("0.1.1", "0.2.0"), -1);
+  assert.equal(C.cmpVersion("0.10.0", "0.9.5"), 1);
+  assert.equal(C.cmpVersion("1.0.0", "0.99.99"), 1);
+  assert.equal(C.cmpVersion("0.2.0", "0.2.0"), 0);
+});
+
+const NOTES = { "0.1.0": ["a"], "0.2.0": ["b"], "0.3.0": ["c"], "0.4.0": ["d"] };
+const seen = v => C.withSeenVersion([task("t")], v, T0);
+
+test("C37 whatsNew shows the notes once: for an existing user without a seen version, and for every version since the seen one", () => {
+  const first = C.whatsNew([task("t")], "0.2.0", NOTES);
+  assert.deepEqual([first.show, first.notes.map(n => n.version)], [true, ["0.2.0", "0.1.0"]]);
+  const skipped = C.whatsNew(seen("0.1.0"), "0.3.0", NOTES);
+  assert.deepEqual([skipped.show, skipped.notes.map(n => n.version)], [true, ["0.3.0", "0.2.0"]]);
+  assert.deepEqual(skipped.notes[0].items, ["c"]);
+});
+
+test("C38 whatsNew stays silent when the seen version is the current or a newer one", () => {
+  assert.deepEqual(C.whatsNew(seen("0.2.0"), "0.2.0", NOTES), { show: false, record: false });
+  assert.deepEqual(C.whatsNew(seen("0.3.0"), "0.2.0", NOTES), { show: false, record: false });
+});
+
+test("C39 whatsNew records the version silently for a new user and for a version without notes", () => {
+  assert.deepEqual(C.whatsNew([], "0.2.0", NOTES), { show: false, record: true });
+  assert.deepEqual(C.whatsNew(C.withSplit([], 0.4, T0), "0.2.0", NOTES), { show: false, record: true });
+  assert.deepEqual(C.whatsNew([task("t")], "0.2.1", {}), { show: false, record: true });
+  assert.deepEqual(C.whatsNew(seen("0.2.0"), "0.2.1", NOTES), { show: false, record: true });
+});
+
+test("C40 withSeenVersion stores the version in a hidden entry, updates it in place and changes nothing for the same version", () => {
+  const first = C.withSeenVersion([task("t")], "0.2.0", T0);
+  const e = first.find(t => t.id === C.SEEN_ID);
+  assert.deepEqual([first.length, e.deleted, e.notes, C.getSeenVersion(first)], [2, true, "0.2.0", "0.2.0"]);
+  assert.equal(C.withSeenVersion(first, "0.2.0", T0 + 5000), first);
+  const next = C.withSeenVersion(first, "0.3.0", T0 + 5000);
+  assert.deepEqual([next.length, C.getSeenVersion(next)], [2, "0.3.0"]);
+  assert.ok(C.ts(next.find(t => t.id === C.SEEN_ID).updatedAt) > C.ts(e.updatedAt));
+  assert.equal(C.getSeenVersion([]), null);
+  const silent = C.withSeenVersion([], "0.2.0", T0, { silent: true });
+  assert.equal(C.getSeenVersion(C.merge(silent, C.withSeenVersion([], "0.1.0", T0 - 1))), "0.1.0", "a silent record never wins");
+});
+
+test("C41 the seen-version entry is hidden, survives merge, clearing and normalize, and the newer one wins across devices", () => {
+  const old = C.withSeenVersion([task("t")], "0.1.0", T0 - 90 * C.DAY);
+  assert.equal(C.getSeenVersion(C.merge(old, [])), "0.1.0");
+  assert.equal(C.getSeenVersion(C.clearHistory(old, T0)), "0.1.0");
+  assert.equal(C.getSeenVersion(C.normalize({ tasks: JSON.parse(JSON.stringify(old)) })), "0.1.0");
+  assert.equal(C.historyCount(old), 0);
+  assert.deepEqual(C.tagChips(old.filter(t => t.id !== "t")), { tags: [], hasNoTag: false });
+  assert.deepEqual(C.archive(old), []);
+  const newer = C.withSeenVersion(old, "0.2.0", T0);
+  assert.equal(C.getSeenVersion(C.merge(old, newer)), "0.2.0");
+  assert.equal(C.getSeenVersion(C.merge(newer, old)), "0.2.0");
+});
