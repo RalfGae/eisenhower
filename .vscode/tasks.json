@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Serve on localhost:8000", "type": "npm", "script": "serve", "isBackground": true, "problemMatcher": [] },
+    { "label": "Run all tests", "type": "npm", "script": "test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "Run unit and static tests", "type": "npm", "script": "test:unit", "group": "test", "problemMatcher": [] },
+    { "label": "Run browser tests", "type": "npm", "script": "test:browser", "group": "test", "problemMatcher": [] }
+  ]
+}
